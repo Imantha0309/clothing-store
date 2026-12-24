@@ -37,12 +37,12 @@
    npm run dev
    ```
 
-Frontend: http://localhost:5173  |  Backend: http://localhost:8000
+Frontend: http://localhost:5173  |  Backend: http://localhost:8000  |  Styleguide: http://localhost:5173/styleguide
 
 ### Health check
 
 - API: `GET /api/v1/health` pings MongoDB and returns JSON status.
-- The frontend home page fetches and displays this health status.
+- The frontend home page no longer shows the health box (the endpoint remains available).
 
 ### Catalog (p1-catalog)
 

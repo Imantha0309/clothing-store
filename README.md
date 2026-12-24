@@ -57,7 +57,7 @@ Frontend runs on http://localhost:5173.
 ## Health check
 
 - API: `GET /api/v1/health` (pings MongoDB)
-- Frontend home page displays the health status.
+- The frontend home page no longer shows the health box (the endpoint remains available).
 
 ## Catalog (p1-catalog)
 
