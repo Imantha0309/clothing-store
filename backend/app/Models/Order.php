@@ -54,6 +54,9 @@ class Order extends Eloquent
         'totals',
         'status',
         'address',
+        'payment_status',
+        'payment_provider',
+        'idempotency_key',
     ];
 
     protected $casts = [

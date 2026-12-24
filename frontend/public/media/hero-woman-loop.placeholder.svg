@@ -1,0 +1,9 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="Missing asset: hero-woman-loop.webm">
+  <rect width="1200" height="300" fill="#14100B"/>
+  <rect x="40" y="40" width="1120" height="220" rx="16" fill="none" stroke="#D9B45B" stroke-dasharray="10 8" stroke-width="2"/>
+  <g fill="#F6EFE2" font-family="Georgia,serif" text-anchor="middle">
+    <text x="600" y="130" font-size="24" letter-spacing="6">MISSING ASSET</text>
+    <text x="600" y="180" font-size="40" letter-spacing="2">hero-woman-loop.webm</text>
+    <text x="600" y="225" font-size="18" fill="#C9A46A">5–8s loopable hero video (optional for step 1)</text>
+  </g>
+</svg>

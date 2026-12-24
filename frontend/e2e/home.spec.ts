@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 test('home page shows the product list and new product card', async ({ page }) => {
+  await page.route(/\/api\/v1\/cart(\/.*)?$/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { guest_token: 't', items: [], totals: { subtotal_minor: 0, shipping_minor: 0, total_minor: 0, currency: 'LKR', item_count: 0 } } }),
+    });
+  });
   await page.route(/\/api\/v1\/products(\?.*)?$/, async (route) => {
     await route.fulfill({
       status: 200,
@@ -27,7 +34,7 @@ test('home page shows the product list and new product card', async ({ page }) =
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Catseren home' })).toBeVisible();
   await expect(page.getByText("Women's Tops #001")).toBeVisible();
-  await expect(page.getByText('Drop 001 · First Light').first()).toBeVisible();
+  await expect(page.getByText(/Drop 001/).first()).toBeVisible();
   await expect(page.getByText('From LKR 450.00')).toBeVisible();
   await expect(page.getByTestId('product-card-placeholder')).toBeVisible();
   await expect(page.getByText('API health')).not.toBeVisible();

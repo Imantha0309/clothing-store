@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
 
 function formatDropLabel(drop: string): string {
@@ -49,6 +50,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
         className,
       )}
     >
+      <Link to={`/product/${product.slug}`} className="flex h-full flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-gold">
       <div className="relative aspect-[4/5] w-full overflow-hidden">
         {showImage ? (
           <img
@@ -81,6 +83,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           </p>
         ) : null}
       </div>
+      </Link>
     </article>
   );
 }

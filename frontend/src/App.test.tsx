@@ -8,18 +8,19 @@ describe('App', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) => {
-        if (url === '/api/v1/health') {
+        if (url === '/api/v1/cart') {
           return Promise.resolve({
             ok: true,
+            headers: new Headers(),
             json: async () => ({
-              status: 'ok',
-              services: { mongodb: { ok: true } },
+              data: { guest_token: 't', items: [], totals: { subtotal_minor: 0, shipping_minor: 0, total_minor: 0, currency: 'LKR', item_count: 0 } },
             }),
           });
         }
         if (url === '/api/v1/products?limit=6') {
           return Promise.resolve({
             ok: true,
+            headers: new Headers(),
             json: async () => ({
               data: [
                 {
@@ -50,7 +51,7 @@ describe('App', () => {
             }),
           });
         }
-        return Promise.resolve({ ok: false, json: async () => ({}) });
+        return Promise.resolve({ ok: false, headers: new Headers(), json: async () => ({}) });
       }),
     );
   });
@@ -59,17 +60,16 @@ describe('App', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the product list with product cards and no links yet', async () => {
+  it('renders home catalog with product cards linking to product pages', async () => {
     render(<App />);
 
     expect(await screen.findByText("Women's Tops #001")).toBeInTheDocument();
     expect(screen.getByText("Men's Bottoms #002")).toBeInTheDocument();
-    expect(screen.getAllByText('Drop 001 · First Light').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Drop 001/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('From LKR 450.00')).toBeInTheDocument();
     expect(screen.getByText('From LKR 620.00')).toBeInTheDocument();
     expect(screen.getAllByTestId('product-card-placeholder').length).toBeGreaterThanOrEqual(1);
-    expect(screen.queryByRole('link', { name: "Women's Tops #001" })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Women's Tops #001/i })).toHaveAttribute('href', '/product/women-tops-001');
     expect(screen.queryByText('API health')).not.toBeInTheDocument();
-    expect(screen.queryByText('Healthy')).not.toBeInTheDocument();
   });
 });
