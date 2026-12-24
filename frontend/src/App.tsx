@@ -10,8 +10,22 @@ type HealthResponse = {
   };
 };
 
+type Product = {
+  slug: string;
+  name: string;
+  gender: string;
+  category: string;
+  drop: string;
+  description: string;
+  status: string;
+  images: string[];
+  fabric: string | null;
+  care: string | null;
+};
+
 function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -34,6 +48,24 @@ function App() {
     void loadHealth();
   }, []);
 
+  useEffect(() => {
+    const loadProducts = async () => {
+      try {
+        const response = await fetch('/api/v1/products?limit=6');
+        if (!response.ok) {
+          setError('Failed to load products.');
+          return;
+        }
+        const data = (await response.json()) as { data: Product[] };
+        setProducts(data.data ?? []);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load products.');
+      }
+    };
+
+    void loadProducts();
+  }, []);
+
   const mongoOk = health?.services.mongodb.ok === true;
 
   return (
@@ -45,7 +77,7 @@ function App() {
           </p>
           <h1 className="text-4xl font-semibold tracking-tight">Foundation</h1>
           <p className="text-slate-300">
-            Laravel API + React frontend. This page shows the live backend health check.
+            Laravel API + React frontend. This page shows the live backend health check and catalog.
           </p>
         </header>
 
@@ -92,6 +124,39 @@ function App() {
               {JSON.stringify(health, null, 2)}
             </pre>
           ) : null}
+
+          <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900/60 p-6 shadow-lg">
+            <h2 className="text-lg font-medium mb-4">Catalog (published products)</h2>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {products.length === 0 ? (
+                <p className="col-span-full text-sm text-slate-400">No products available.</p>
+              ) : (
+                products.map((product) => (
+                  <li
+                    key={product.slug}
+                    className="rounded-xl border border-slate-800 bg-slate-950/60 p-4"
+                  >
+                    <h3 className="text-sm font-medium text-slate-100">{product.name}</h3>
+                    <p className="text-xs text-slate-400">
+                      {product.gender} · {product.category} · {product.drop}
+                    </p>
+                    <p className="text-xs text-slate-500 truncate">
+                      {product.description}
+                    </p>
+                    <span
+                      className={`inline-block mt-2 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                        product.status === 'published'
+                          ? 'bg-emerald-900/30 text-emerald-300 border border-emerald-500/30'
+                          : 'bg-rose-900/30 text-rose-300 border border-rose-500/30'
+                      }`}
+                    >
+                      {product.status}
+                    </span>
+                  </li>
+                ))
+              )}
+            </ul>
+          </section>
         </section>
       </div>
     </main>
