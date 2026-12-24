@@ -37,6 +37,8 @@ cd backend
 cp .env.example .env
 composer install
 php artisan key:generate
+php artisan migrate
+php artisan products:seed
 php artisan serve
 ```
 
@@ -56,6 +58,19 @@ Frontend runs on http://localhost:5173.
 
 - API: `GET /api/v1/health` (pings MongoDB)
 - Frontend home page displays the health status.
+
+## Catalog (p1-catalog)
+
+- `GET /api/v1/products` — list published products with optional filters:
+  - `gender` (`women|men`), `category` (`tops|bottoms|dresses|outerwear|accessories`), `drop` (string)
+  - `size` (`XS|S|M|L|XL|ONE`), `color` (string) — match variants on the product
+  - `min_price`, `max_price` (centavos) — match variants on the product
+  - `sort` (`name`, `price`, `created_at`, with `-` prefix for descending)
+  - `page`, `limit` (default 15, max 100)
+- `GET /api/v1/products/{slug}` — product with its variants (404 if draft or not found)
+- Only `status = 'published'` products are visible.
+- Seed: `php artisan products:seed` (24 published products, all `drop="001-first-light"`, 2–4 variants each, plus 2 draft products hidden from listings)
+- `min_price_minor` is currently only set by the seeder; phase 6 must update it whenever variants change.
 
 ## Checks
 
