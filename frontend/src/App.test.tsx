@@ -4,6 +4,7 @@ import App from './App';
 
 describe('App', () => {
   beforeEach(() => {
+    window.history.pushState({}, '', '/');
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) => {
@@ -27,11 +28,10 @@ describe('App', () => {
                   gender: 'women',
                   category: 'tops',
                   drop: '001-first-light',
-                  description: 'A stylish tops for women, part of the 001-first-light collection.',
+                  description: 'A stylish tops for women.',
                   status: 'published',
-                  images: ['/images/women-tops-001.jpg'],
-                  fabric: '100% cotton',
-                  care: 'Machine wash cold',
+                  images: [],
+                  min_price_minor: 45000,
                 },
                 {
                   slug: 'men-bottoms-002',
@@ -39,11 +39,10 @@ describe('App', () => {
                   gender: 'men',
                   category: 'bottoms',
                   drop: '001-first-light',
-                  description: 'A stylish bottoms for men, part of the 001-first-light collection.',
+                  description: 'A stylish bottoms for men.',
                   status: 'published',
                   images: ['/images/men-bottoms-002.jpg'],
-                  fabric: 'Cotton blend',
-                  care: 'Machine wash warm',
+                  min_price_minor: 62000,
                 },
               ],
               page: 1,
@@ -60,20 +59,17 @@ describe('App', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the health status from the API', async () => {
+  it('renders the product list with product cards and no links yet', async () => {
     render(<App />);
 
-    expect(screen.getByText('Foundation')).toBeInTheDocument();
-    expect(await screen.findByText('Healthy')).toBeInTheDocument();
-    expect(screen.getByText('Connected')).toBeInTheDocument();
-  });
-
-  it('renders the product list from the API', async () => {
-    render(<App />);
-
-    const productNames = await screen.findAllByText(/#\d{3}/);
-    expect(productNames.length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText(/001-first-light/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('published').length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByText("Women's Tops #001")).toBeInTheDocument();
+    expect(screen.getByText("Men's Bottoms #002")).toBeInTheDocument();
+    expect(screen.getAllByText('Drop 001 · First Light').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('From $450.00 MXN')).toBeInTheDocument();
+    expect(screen.getByText('From $620.00 MXN')).toBeInTheDocument();
+    expect(screen.getAllByTestId('product-card-placeholder').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('link', { name: "Women's Tops #001" })).not.toBeInTheDocument();
+    expect(screen.queryByText('API health')).not.toBeInTheDocument();
+    expect(screen.queryByText('Healthy')).not.toBeInTheDocument();
   });
 });
