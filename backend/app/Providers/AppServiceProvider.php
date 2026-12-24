@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\AdminMakeCommand;
 use App\Console\Commands\ProductSeedCommand;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 ProductSeedCommand::class,
+                AdminMakeCommand::class,
             ]);
         }
     }
