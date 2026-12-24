@@ -58,7 +58,8 @@ class ProductSeedCommand extends Command
             for ($v = 1; $v <= $variantCount; $v++) {
                 $size = $sizes[($i + $v) % count($sizes)];
                 $color = $colors[($i + 2 * $v) % count($colors)];
-                $priceMinor = 2500 + ((($i * 37 + $v * 53) % 126) * 100);
+                // Realistic LKR prices: 2,500.00 to 25,000.00 (stored as integer cents).
+                $priceMinor = 250000 + ((($i * 37 + $v * 53) % 226) * 10000);
                 $isOutOfStock = $v === 1 && $i % 4 === 0;
                 $stock = $isOutOfStock ? 0 : 1 + (($i * 3 + $v * 5) % 20);
                 $paddedVariant = str_pad((string) $v, 2, '0', STR_PAD_LEFT);

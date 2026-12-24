@@ -137,15 +137,16 @@ class ProductsTest extends TestCase
 
     public function test_filter_by_price_range(): void
     {
-        $response = $this->getJson('/api/v1/products?min_price=1000&max_price=5000&limit=100');
+        // LKR 2,500.00 to 5,000.00 (integer cents).
+        $response = $this->getJson('/api/v1/products?min_price=250000&max_price=500000&limit=100');
 
         $response->assertStatus(200);
 
         $this->assertGreaterThan(0, count($response->json('data')));
 
         foreach ($response->json('data') as $product) {
-            $this->assertGreaterThanOrEqual(1000, $product['min_price_minor']);
-            $this->assertLessThanOrEqual(5000, $product['min_price_minor']);
+            $this->assertGreaterThanOrEqual(250000, $product['min_price_minor']);
+            $this->assertLessThanOrEqual(500000, $product['min_price_minor']);
         }
     }
 

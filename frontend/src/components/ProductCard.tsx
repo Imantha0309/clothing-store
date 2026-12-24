@@ -30,11 +30,11 @@ type ProductCardProps = {
 };
 
 function formatPriceMinor(minor: number): string {
-  const amount = new Intl.NumberFormat('es-MX', {
+  const amount = new Intl.NumberFormat('en-LK', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(minor / 100);
-  return `$${amount} MXN`;
+  return `LKR ${amount}`;
 }
 
 export function ProductCard({ product, className }: ProductCardProps) {

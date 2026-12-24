@@ -65,8 +65,8 @@ describe('App', () => {
     expect(await screen.findByText("Women's Tops #001")).toBeInTheDocument();
     expect(screen.getByText("Men's Bottoms #002")).toBeInTheDocument();
     expect(screen.getAllByText('Drop 001 · First Light').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('From $450.00 MXN')).toBeInTheDocument();
-    expect(screen.getByText('From $620.00 MXN')).toBeInTheDocument();
+    expect(screen.getByText('From LKR 450.00')).toBeInTheDocument();
+    expect(screen.getByText('From LKR 620.00')).toBeInTheDocument();
     expect(screen.getAllByTestId('product-card-placeholder').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole('link', { name: "Women's Tops #001" })).not.toBeInTheDocument();
     expect(screen.queryByText('API health')).not.toBeInTheDocument();

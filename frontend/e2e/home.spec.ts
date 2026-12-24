@@ -28,7 +28,7 @@ test('home page shows the product list and new product card', async ({ page }) =
   await expect(page.getByRole('link', { name: 'Catseren home' })).toBeVisible();
   await expect(page.getByText("Women's Tops #001")).toBeVisible();
   await expect(page.getByText('Drop 001 · First Light').first()).toBeVisible();
-  await expect(page.getByText('From $450.00 MXN')).toBeVisible();
+  await expect(page.getByText('From LKR 450.00')).toBeVisible();
   await expect(page.getByTestId('product-card-placeholder')).toBeVisible();
   await expect(page.getByText('API health')).not.toBeVisible();
   await expect(page.getByText('Healthy')).not.toBeVisible();
