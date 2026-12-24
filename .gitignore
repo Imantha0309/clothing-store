@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# PHP
+vendor/
+.env
+.phpunit.result.cache
+
+# Build output
+dist/
+build/
+
+# OS files
+.DS_Store
+Thumbs.db
