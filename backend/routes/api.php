@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\AdminAuditLogController;
+use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
 use App\Http\Controllers\Api\Admin\AdminProductController;
 use App\Http\Controllers\Api\Admin\AdminStockController;
@@ -43,7 +44,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
 Route::post('/v1/webhooks/simulated', [CheckoutController::class, 'webhook']);
 
-Route::prefix('/v1/admin')->middleware('admin')->group(function (): void {
+Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'admin'])->group(function (): void {
+    Route::get('/dashboard', AdminDashboardController::class);
     Route::get('/products', [AdminProductController::class, 'index']);
     Route::post('/products', [AdminProductController::class, 'store']);
     Route::get('/products/{product}', [AdminProductController::class, 'show']);
