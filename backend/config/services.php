@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'simulated_payments' => [
+        'secret' => env('SIMULATED_PAYMENTS_SECRET', 'test-secret'),
+    ],
+
 ];

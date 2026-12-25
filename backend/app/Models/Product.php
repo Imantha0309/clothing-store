@@ -79,4 +79,10 @@ class Product extends Eloquent
     {
         return $query->where('drop', $drop);
     }
+
+    public function refreshMinPriceMinor(): void
+    {
+        $min = (int) ($this->variants()->min('price_minor') ?? 0);
+        $this->update(['min_price_minor' => $min]);
+    }
 }

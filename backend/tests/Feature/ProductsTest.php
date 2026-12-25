@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Product;
 use App\Models\Variant;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use MongoDB\Laravel\Connection;
 use Tests\TestCase;
 
@@ -31,108 +31,8 @@ class ProductsTest extends TestCase
         $mongo->selectCollection('products')->deleteMany([]);
         $mongo->selectCollection('variants')->deleteMany([]);
 
-        $this->seedCatalog();
+        Artisan::call('products:seed');
         self::$seeded = true;
-    }
-
-    protected function seedCatalog(): void
-    {
-        $genders = ['women', 'men'];
-        $categories = ['tops', 'bottoms', 'dresses', 'outerwear', 'accessories'];
-        $drop = '001-first-light';
-        $colors = ['ivory', 'sand', 'gold', 'obsidian'];
-        $sizes = ['XS', 'S', 'M', 'L', 'XL', 'ONE'];
-        $fabrics = ['100% cotton', 'Cotton blend', 'Wool', 'Polyester', 'Linen', 'Silk'];
-        $cares = ['Machine wash cold', 'Hand wash', 'Dry clean only', 'Machine wash warm'];
-
-        for ($i = 1; $i <= 24; $i++) {
-            $genderIndex = ($i - 1) % 2;
-            $categoryIndex = ($i - 1) % 5;
-            $gender = $genders[$genderIndex];
-            $category = $categories[$categoryIndex];
-            $paddedIndex = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
-            $slug = $gender.'-'.Str::slug($category).'-'.$paddedIndex;
-
-            $product = Product::query()->create([
-                'name' => ucfirst($gender).' '.ucfirst($category).' #'.$paddedIndex,
-                'slug' => $slug,
-                'description' => 'A stylish '.$category.' for '.$gender.', part of the '.$drop.' collection.',
-                'gender' => $gender,
-                'category' => $category,
-                'drop' => $drop,
-                'images' => ['/images/'.$gender.'-'.$category.'-'.$paddedIndex.'.jpg'],
-                'fabric' => $fabrics[array_rand($fabrics)],
-                'care' => $cares[array_rand($cares)],
-                'status' => 'published',
-            ]);
-
-            $variantCount = rand(2, 4);
-            $minPrice = 0;
-            $firstVariant = true;
-
-            for ($v = 1; $v <= $variantCount; $v++) {
-                $size = $sizes[array_rand($sizes)];
-                $color = $colors[array_rand($colors)];
-                $priceMinor = rand(2500, 15000);
-                $stock = rand(0, 20);
-                $paddedVariant = str_pad((string) $v, 2, '0', STR_PAD_LEFT);
-
-                Variant::query()->create([
-                    'product_id' => (string) $product->_id,
-                    'sku' => strtoupper(Str::slug($product->slug)).'-'.strtoupper($size).'-'.strtoupper(substr($color, 0, 3)).'-'.$paddedVariant,
-                    'size' => $size,
-                    'color' => $color,
-                    'price_minor' => $priceMinor,
-                    'stock' => $stock,
-                ]);
-
-                if ($firstVariant || $priceMinor < $minPrice) {
-                    $minPrice = $priceMinor;
-                    $firstVariant = false;
-                }
-            }
-
-            if ($i % 4 === 0) {
-                Variant::query()->create([
-                    'product_id' => (string) $product->_id,
-                    'sku' => strtoupper(Str::slug($product->slug)).'-OS-01',
-                    'size' => 'ONE',
-                    'color' => 'obsidian',
-                    'price_minor' => 9900,
-                    'stock' => 0,
-                ]);
-                $minPrice = min($minPrice, 9900);
-            }
-
-            $product->update(['min_price_minor' => $minPrice]);
-        }
-
-        // Seed 2 extra draft products (must stay hidden)
-        foreach (['women', 'men'] as $gender) {
-            $slug = $gender.'-draft-item';
-
-            $draft = Product::query()->create([
-                'name' => 'Draft '.ucfirst($gender).' Item',
-                'slug' => $slug,
-                'description' => 'This draft product should not be visible.',
-                'gender' => $gender,
-                'category' => 'tops',
-                'drop' => $drop,
-                'images' => [],
-                'fabric' => '100% cotton',
-                'care' => 'Machine wash cold',
-                'status' => 'draft',
-            ]);
-
-            Variant::query()->create([
-                'product_id' => (string) $draft->_id,
-                'sku' => strtoupper(Str::slug($draft->slug)).'-DRAFT',
-                'size' => 'M',
-                'color' => 'ivory',
-                'price_minor' => 5000,
-                'stock' => 10,
-            ]);
-        }
     }
 
     public function test_list_returns_only_published_products(): void
@@ -161,7 +61,7 @@ class ProductsTest extends TestCase
 
     public function test_filter_by_gender(): void
     {
-        $response = $this->getJson('/api/v1/products?gender=women');
+        $response = $this->getJson('/api/v1/products?gender=women&limit=100');
 
         $response->assertStatus(200);
 
@@ -173,9 +73,17 @@ class ProductsTest extends TestCase
 
     public function test_filter_by_category(): void
     {
-        $response = $this->getJson('/api/v1/products?category=tops');
+        $response = $this->getJson('/api/v1/products?category=tops&limit=100');
 
         $response->assertStatus(200);
+
+        $expected = Product::query()
+            ->where('status', 'published')
+            ->where('category', 'tops')
+            ->count();
+
+        $this->assertGreaterThan(0, $expected);
+        $this->assertCount($expected, $response->json('data'));
 
         foreach ($response->json('data') as $product) {
             $this->assertSame('tops', $product['category']);
@@ -213,29 +121,38 @@ class ProductsTest extends TestCase
 
     public function test_filter_by_color(): void
     {
-        $response = $this->getJson('/api/v1/products?color=ivory');
+        $response = $this->getJson('/api/v1/products?color=ivory&limit=100');
 
         $response->assertStatus(200);
 
         $data = $response->json('data');
         $this->assertGreaterThan(0, count($data));
+
+        foreach ($data as $product) {
+            $dbProduct = Product::query()->where('slug', $product['slug'])->first();
+            $variants = Variant::query()->where('product_id', $dbProduct->_id)->get();
+            $this->assertContains('ivory', $variants->pluck('color')->all());
+        }
     }
 
     public function test_filter_by_price_range(): void
     {
-        $response = $this->getJson('/api/v1/products?min_price=1000&max_price=5000');
+        // LKR 2,500.00 to 5,000.00 (integer cents).
+        $response = $this->getJson('/api/v1/products?min_price=250000&max_price=500000&limit=100');
 
         $response->assertStatus(200);
 
+        $this->assertGreaterThan(0, count($response->json('data')));
+
         foreach ($response->json('data') as $product) {
-            $this->assertGreaterThanOrEqual(1000, $product['min_price_minor']);
-            $this->assertLessThanOrEqual(5000, $product['min_price_minor']);
+            $this->assertGreaterThanOrEqual(250000, $product['min_price_minor']);
+            $this->assertLessThanOrEqual(500000, $product['min_price_minor']);
         }
     }
 
     public function test_sort_by_name_descending(): void
     {
-        $response = $this->getJson('/api/v1/products?sort=-name');
+        $response = $this->getJson('/api/v1/products?sort=-name&limit=100');
 
         $response->assertStatus(200);
 
@@ -245,7 +162,7 @@ class ProductsTest extends TestCase
 
     public function test_sort_by_price(): void
     {
-        $response = $this->getJson('/api/v1/products?sort=price');
+        $response = $this->getJson('/api/v1/products?sort=price&limit=100');
 
         $response->assertStatus(200);
 
@@ -311,6 +228,63 @@ class ProductsTest extends TestCase
         $response = $this->getJson('/api/v1/products?size=invalid');
 
         $response->assertStatus(422);
+    }
+
+    public function test_seeder_is_deterministic(): void
+    {
+        $snapshot = function (): array {
+            $products = Product::query()
+                ->orderBy('slug')
+                ->get()
+                ->map(fn (Product $product) => [
+                    'slug' => $product->slug,
+                    'name' => $product->name,
+                    'min_price_minor' => $product->min_price_minor,
+                ])
+                ->all();
+
+            $variants = Variant::query()
+                ->orderBy('sku')
+                ->get()
+                ->map(fn (Variant $variant) => [
+                    'sku' => $variant->sku,
+                    'size' => $variant->size,
+                    'color' => $variant->color,
+                    'price_minor' => $variant->price_minor,
+                    'stock' => $variant->stock,
+                ])
+                ->all();
+
+            return ['products' => $products, 'variants' => $variants];
+        };
+
+        $before = $snapshot();
+
+        Artisan::call('products:seed');
+
+        $after = $snapshot();
+
+        $this->assertSame($before, $after);
+        $this->assertCount(26, $after['products']);
+        $this->assertNotEmpty($after['variants']);
+        $this->assertTrue(collect($after['variants'])->contains(fn (array $variant) => $variant['stock'] === 0));
+    }
+
+    public function test_seed_has_no_men_dresses(): void
+    {
+        $menDresses = Product::query()
+            ->where('gender', 'men')
+            ->where('category', 'dresses')
+            ->count();
+
+        $this->assertSame(0, $menDresses);
+
+        $publishedDresses = Product::query()
+            ->where('status', 'published')
+            ->where('category', 'dresses')
+            ->count();
+
+        $this->assertGreaterThan(0, $publishedDresses);
     }
 
     public function test_size_color_and_price_must_match_the_same_variant(): void

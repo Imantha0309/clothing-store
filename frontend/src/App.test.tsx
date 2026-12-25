@@ -4,21 +4,23 @@ import App from './App';
 
 describe('App', () => {
   beforeEach(() => {
+    window.history.pushState({}, '', '/');
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) => {
-        if (url === '/api/v1/health') {
+        if (url === '/api/v1/cart') {
           return Promise.resolve({
             ok: true,
+            headers: new Headers(),
             json: async () => ({
-              status: 'ok',
-              services: { mongodb: { ok: true } },
+              data: { guest_token: 't', items: [], totals: { subtotal_minor: 0, shipping_minor: 0, total_minor: 0, currency: 'LKR', item_count: 0 } },
             }),
           });
         }
         if (url === '/api/v1/products?limit=6') {
           return Promise.resolve({
             ok: true,
+            headers: new Headers(),
             json: async () => ({
               data: [
                 {
@@ -27,11 +29,10 @@ describe('App', () => {
                   gender: 'women',
                   category: 'tops',
                   drop: '001-first-light',
-                  description: 'A stylish tops for women, part of the 001-first-light collection.',
+                  description: 'A stylish tops for women.',
                   status: 'published',
-                  images: ['/images/women-tops-001.jpg'],
-                  fabric: '100% cotton',
-                  care: 'Machine wash cold',
+                  images: [],
+                  min_price_minor: 45000,
                 },
                 {
                   slug: 'men-bottoms-002',
@@ -39,11 +40,10 @@ describe('App', () => {
                   gender: 'men',
                   category: 'bottoms',
                   drop: '001-first-light',
-                  description: 'A stylish bottoms for men, part of the 001-first-light collection.',
+                  description: 'A stylish bottoms for men.',
                   status: 'published',
                   images: ['/images/men-bottoms-002.jpg'],
-                  fabric: 'Cotton blend',
-                  care: 'Machine wash warm',
+                  min_price_minor: 62000,
                 },
               ],
               page: 1,
@@ -51,7 +51,7 @@ describe('App', () => {
             }),
           });
         }
-        return Promise.resolve({ ok: false, json: async () => ({}) });
+        return Promise.resolve({ ok: false, headers: new Headers(), json: async () => ({}) });
       }),
     );
   });
@@ -60,20 +60,16 @@ describe('App', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the health status from the API', async () => {
+  it('renders home catalog with product cards linking to product pages', async () => {
     render(<App />);
 
-    expect(screen.getByText('Foundation')).toBeInTheDocument();
-    expect(await screen.findByText('Healthy')).toBeInTheDocument();
-    expect(screen.getByText('Connected')).toBeInTheDocument();
-  });
-
-  it('renders the product list from the API', async () => {
-    render(<App />);
-
-    const productNames = await screen.findAllByText(/#\d{3}/);
-    expect(productNames.length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText(/001-first-light/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('published').length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByText("Women's Tops #001")).toBeInTheDocument();
+    expect(screen.getByText("Men's Bottoms #002")).toBeInTheDocument();
+    expect(screen.getAllByText(/Drop 001/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('From LKR 450.00')).toBeInTheDocument();
+    expect(screen.getByText('From LKR 620.00')).toBeInTheDocument();
+    expect(screen.getAllByTestId('product-card-placeholder').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /Women's Tops #001/i })).toHaveAttribute('href', '/product/women-tops-001');
+    expect(screen.queryByText('API health')).not.toBeInTheDocument();
   });
 });

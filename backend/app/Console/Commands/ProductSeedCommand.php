@@ -23,11 +23,14 @@ class ProductSeedCommand extends Command
         $fabrics = ['100% cotton', 'Cotton blend', 'Wool', 'Polyester', 'Linen', 'Silk'];
         $cares = ['Machine wash cold', 'Hand wash', 'Dry clean only', 'Machine wash warm'];
 
+        $menCategories = ['tops', 'bottoms', 'outerwear', 'accessories'];
+
         for ($i = 1; $i <= 24; $i++) {
-            $genderIndex = ($i - 1) % 2;
-            $categoryIndex = ($i - 1) % 5;
-            $gender = $genders[$genderIndex];
-            $category = $categories[$categoryIndex];
+            $gender = $i % 2 === 1 ? 'women' : 'men';
+            $position = intdiv($i + 1, 2);
+            $category = $gender === 'women'
+                ? $categories[($position - 1) % count($categories)]
+                : $menCategories[($position - 1) % count($menCategories)];
             $paddedIndex = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
             $slug = $gender.'-'.Str::slug($category).'-'.$paddedIndex;
 
@@ -40,29 +43,26 @@ class ProductSeedCommand extends Command
                     'category' => $category,
                     'drop' => $drop,
                     'images' => ['/images/'.$gender.'-'.$category.'-'.$paddedIndex.'.jpg'],
-                    'fabric' => $fabrics[array_rand($fabrics)],
-                    'care' => $cares[array_rand($cares)],
+                    'fabric' => $fabrics[($i - 1) % count($fabrics)],
+                    'care' => $cares[($i - 1) % count($cares)],
                     'status' => 'published',
                 ]
             );
 
-            $variantCount = rand(2, 4);
-            $minPrice = 0;
-            $firstVariant = true;
-            $outOfStockPlaced = false;
+            // Deterministic variant count (2-4) and attributes so tests are repeatable.
+            $variantCount = 2 + ($i % 3);
+            $minPrice = null;
 
             Variant::query()->where('product_id', (string) $product->_id)->delete();
 
             for ($v = 1; $v <= $variantCount; $v++) {
-                $size = $sizes[array_rand($sizes)];
-                $color = $colors[array_rand($colors)];
-                $priceMinor = rand(2500, 15000);
-                $stock = rand(0, 20);
+                $size = $sizes[($i + $v) % count($sizes)];
+                $color = $colors[($i + 2 * $v) % count($colors)];
+                // Realistic LKR prices: 2,500.00 to 25,000.00 (stored as integer cents).
+                $priceMinor = 250000 + ((($i * 37 + $v * 53) % 226) * 10000);
+                $isOutOfStock = $v === 1 && $i % 4 === 0;
+                $stock = $isOutOfStock ? 0 : 1 + (($i * 3 + $v * 5) % 20);
                 $paddedVariant = str_pad((string) $v, 2, '0', STR_PAD_LEFT);
-
-                if ($stock === 0) {
-                    $outOfStockPlaced = true;
-                }
 
                 Variant::query()->updateOrCreate(
                     ['sku' => strtoupper(Str::slug($product->slug)).'-'.strtoupper($size).'-'.strtoupper(substr($color, 0, 3)).'-'.$paddedVariant],
@@ -75,26 +75,7 @@ class ProductSeedCommand extends Command
                     ]
                 );
 
-                if ($firstVariant || $priceMinor < $minPrice) {
-                    $minPrice = $priceMinor;
-                    $firstVariant = false;
-                }
-            }
-
-            if (! $outOfStockPlaced && $i % 4 === 0) {
-                Variant::query()->updateOrCreate(
-                    ['sku' => strtoupper(Str::slug($product->slug)).'-OS-01'],
-                    [
-                        'product_id' => (string) $product->_id,
-                        'size' => 'ONE',
-                        'color' => 'obsidian',
-                        'price_minor' => 9900,
-                        'stock' => 0,
-                    ]
-                );
-                if ($minPrice > 9900) {
-                    $minPrice = 9900;
-                }
+                $minPrice = $minPrice === null ? $priceMinor : min($minPrice, $priceMinor);
             }
 
             $product->update(['min_price_minor' => $minPrice]);
