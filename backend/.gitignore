@@ -27,4 +27,6 @@ Homestead.yaml
 Thumbs.db
 
 /storage/framework/cache/phpstan
+/database.sqlite
+/database_test.sqlite
 

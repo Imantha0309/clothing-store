@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Cart;
 use App\Models\Product;
+use App\Models\User;
 use App\Models\Variant;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -17,11 +18,13 @@ class CartService
             return $cart;
         }
 
-        return Cart::query()->create([
+        $cart = new Cart([
             'guest_token' => $guestToken,
-            'items' => [],
             'expires_at' => now()->addDays(30),
         ]);
+        $cart->save();
+
+        return $cart->fresh();
     }
 
     public function getExisting(string $guestToken): ?Cart
@@ -43,9 +46,9 @@ class CartService
         ]);
     }
 
-    public function mergeGuestIntoUser(Cart $guestCart, \App\Models\User $user): Cart
+    public function mergeGuestIntoUser(Cart $guestCart, User $user): Cart
     {
-        $userCart = $this->getOrCreateForUser((string) $user->_id);
+        $userCart = $this->getOrCreateForUser((string) $user->id);
         $items = $userCart->items ?? [];
 
         foreach (($guestCart->items ?? []) as $guestItem) {
@@ -93,7 +96,7 @@ class CartService
             throw ValidationException::withMessages(['product_slug' => 'Product not found.']);
         }
 
-        $variant = Variant::query()->where('sku', $variantSku)->where('product_id', (string) $product->_id)->first();
+        $variant = Variant::query()->where('sku', $variantSku)->where('product_id', (string) $product->id)->first();
         if (! $variant) {
             throw ValidationException::withMessages(['variant_sku' => 'Variant not found.']);
         }
@@ -216,7 +219,7 @@ class CartService
     private function hydrateItem(Product $product, Variant $variant, int $qty): array
     {
         return [
-            'product_id' => (string) $product->_id,
+            'product_id' => (string) $product->id,
             'product_slug' => $product->slug,
             'variant_sku' => $variant->sku,
             'name' => $product->name,

@@ -27,7 +27,7 @@ class AdminVariantController extends Controller
 
         $this->refreshProductMinPrice($variant->product_id);
 
-        AuditLog::record('variant.created', 'variant', (string) $variant->_id, ['after' => $variant->toArray()]);
+        AuditLog::record('variant.created', 'variant', (string) $variant->id, ['after' => $variant->toArray()]);
 
         return response()->json(['data' => new VariantResource($variant)], 201);
     }
@@ -48,7 +48,7 @@ class AdminVariantController extends Controller
             $this->refreshProductMinPrice($before['product_id'] ?? null);
         }
 
-        AuditLog::record('variant.updated', 'variant', (string) $variant->_id, [
+        AuditLog::record('variant.updated', 'variant', (string) $variant->id, [
             'before' => $before,
             'after' => $variant->fresh()?->toArray(),
         ]);
@@ -64,7 +64,7 @@ class AdminVariantController extends Controller
 
         $this->refreshProductMinPrice($productId);
 
-        AuditLog::record('variant.deleted', 'variant', isset($before['_id']) ? (string) $before['_id'] : null, ['before' => $before]);
+        AuditLog::record('variant.deleted', 'variant', isset($before['id']) ? (string) $before['id'] : null, ['before' => $before]);
 
         return response()->json(['deleted' => true]);
     }

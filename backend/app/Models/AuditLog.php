@@ -3,23 +3,20 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use MongoDB\Bson\ObjectId;
-use MongoDB\Laravel\Eloquent\Model as Eloquent;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property string $event
  * @property string $entity
  * @property string|null $entity_id
  * @property array $data
- * @property-read ObjectId|string|null $id
+ * @property-read int|string|null $id
  */
-class AuditLog extends Eloquent
+class AuditLog extends Model
 {
     use HasFactory;
 
-    protected $connection = 'mongodb';
-
-    protected $collection = 'audit_logs';
+    protected $table = 'audit_logs';
 
     protected $fillable = [
         'event',

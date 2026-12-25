@@ -18,9 +18,8 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly CartService $cartService)
-    {
-    }
+    public function __construct(private readonly CartService $cartService) {}
+
     public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();
@@ -83,8 +82,8 @@ class AuthController extends Controller
         // Always return ok to avoid account enumeration.
         if ($user) {
             $plain = Str::random(64);
-            DB::connection('mongodb')->table('password_reset_tokens')->where('email', $email)->delete();
-            DB::connection('mongodb')->table('password_reset_tokens')->insert([
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            DB::table('password_reset_tokens')->insert([
                 'email' => $email,
                 'token' => Hash::make($plain),
                 'created_at' => now(),
@@ -106,7 +105,7 @@ class AuthController extends Controller
     {
         $data = $request->validated();
         $email = Str::lower($data['email']);
-        $record = DB::connection('mongodb')->table('password_reset_tokens')->where('email', $email)->first();
+        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
 
         if (! $record || ! Hash::check($data['token'], $record['token'] ?? '')) {
             throw ValidationException::withMessages(['token' => 'This password reset token is invalid.']);
@@ -119,7 +118,7 @@ class AuthController extends Controller
 
         $user->password = $data['password'];
         $user->save();
-        DB::connection('mongodb')->table('password_reset_tokens')->where('email', $email)->delete();
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
 
         return response()->json(['data' => ['ok' => true]]);
     }
@@ -139,7 +138,7 @@ class AuthController extends Controller
     private function userPayload(User $user): array
     {
         return [
-            'id' => (string) $user->_id,
+            'id' => (string) $user->id,
             'name' => $user->name,
             'email' => $user->email,
             'is_admin' => (bool) $user->is_admin,

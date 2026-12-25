@@ -3,23 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use MongoDB\Bson\ObjectId;
-use MongoDB\Bson\UTCDateTime;
-use MongoDB\Laravel\Eloquent\Model as Eloquent;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property string $guest_token
  * @property array $items
- * @property UTCDateTime|\DateTimeInterface|null $expires_at
- * @property-read ObjectId|string|null $id
+ * @property \DateTimeInterface|\DateTime|null $expires_at
+ * @property-read int|string|null $id
  */
-class Cart extends Eloquent
+class Cart extends Model
 {
     use HasFactory;
-
-    protected $connection = 'mongodb';
-
-    protected $collection = 'carts';
 
     protected $fillable = [
         'guest_token',

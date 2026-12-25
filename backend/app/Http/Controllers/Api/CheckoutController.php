@@ -9,20 +9,18 @@ use App\Services\CartService;
 use App\Services\CheckoutService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
     public function __construct(
         private readonly CartService $cartService,
         private readonly CheckoutService $checkoutService,
-    ) {
-    }
+    ) {}
 
     public function checkout(CheckoutRequest $request): JsonResponse
     {
         $user = $request->user();
-        $cart = $this->cartService->getOrCreateForUser((string) $user->_id);
+        $cart = $this->cartService->getOrCreateForUser((string) $user->id);
         // If the user cart is empty but a guest token exists, merge it.
         $guestToken = $this->cartService->resolveGuestToken($request->header('X-Cart-Token'));
         $guestCart = $this->cartService->getExisting($guestToken);
@@ -33,7 +31,7 @@ class CheckoutController extends Controller
         $data = $request->validated();
         $result = $this->checkoutService->checkout(
             cart: $cart,
-            userId: (string) $user->_id,
+            userId: (string) $user->id,
             address: $data['address'],
             provider: $data['provider'],
             idempotencyKey: $data['idempotency_key'],

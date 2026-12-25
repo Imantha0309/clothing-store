@@ -6,7 +6,6 @@ use App\Models\Cart;
 use App\Models\Product;
 use App\Models\Variant;
 use Illuminate\Support\Facades\DB;
-use MongoDB\Laravel\Connection;
 use Tests\TestCase;
 
 class CartTest extends TestCase
@@ -15,14 +14,9 @@ class CartTest extends TestCase
     {
         parent::setUp();
 
-        $connection = DB::connection('mongodb');
-        if (! $connection instanceof Connection) {
-            throw new \RuntimeException('Expected MongoDB connection.');
-        }
-
-        $mongo = $connection->getMongoDB();
-        foreach (['products', 'variants', 'carts'] as $collection) {
-            $mongo->selectCollection($collection)->deleteMany([]);
+        // Clear SQLite tables for clean test state
+        foreach (['products', 'variants', 'carts'] as $table) {
+            DB::table($table)->delete();
         }
     }
 
@@ -93,7 +87,7 @@ class CartTest extends TestCase
         ]);
 
         $variant = Variant::query()->create(array_merge([
-            'product_id' => (string) $product->_id,
+            'product_id' => (string) $product->id,
             'sku' => 'TEST-SKU-1',
             'size' => 'M',
             'color' => 'ivory',

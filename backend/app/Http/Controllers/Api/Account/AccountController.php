@@ -14,7 +14,7 @@ class AccountController extends Controller
     public function orders(Request $request): JsonResponse
     {
         $orders = Order::query()
-            ->where('user_id', (string) $request->user()->_id)
+            ->where('user_id', (string) $request->user()->id)
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -26,8 +26,8 @@ class AccountController extends Controller
     public function showOrder(Request $request, string $order): JsonResponse
     {
         $found = Order::query()
-            ->where('_id', $order)
-            ->where('user_id', (string) $request->user()->_id)
+            ->where('id', $order)
+            ->where('user_id', (string) $request->user()->id)
             ->first();
 
         if (! $found) {
@@ -48,8 +48,8 @@ class AccountController extends Controller
         $addresses = $user->addresses ?? [];
         $address = array_merge($request->validated(), ['id' => (string) Str::uuid()]);
         if (! empty($address['is_default'])) {
-            foreach ($addresses as &$existing) {
-                $existing['is_default'] = false;
+            foreach ($addresses as $index => $existing) {
+                $addresses[$index]['is_default'] = false;
             }
         }
         $addresses[] = $address;
@@ -64,15 +64,14 @@ class AccountController extends Controller
         $user = $request->user();
         $addresses = $user->addresses ?? [];
         $found = false;
-        foreach ($addresses as &$existing) {
+        foreach ($addresses as $index => $existing) {
             if (($existing['id'] ?? null) === $addressId) {
-                $existing = array_merge($existing, $request->validated(), ['id' => $addressId]);
+                $addresses[$index] = array_merge($existing, $request->validated(), ['id' => $addressId]);
                 $found = true;
             } elseif (! empty($request->validated('is_default'))) {
-                $existing['is_default'] = false;
+                $addresses[$index]['is_default'] = false;
             }
         }
-        unset($existing);
 
         if (! $found) {
             return response()->json(['message' => 'Address not found.'], 404);
@@ -102,7 +101,7 @@ class AccountController extends Controller
         $totals = $order->totals ?? [];
 
         return [
-            'id' => (string) $order->_id,
+            'id' => (string) $order->id,
             'number' => $order->number,
             'status' => $order->status,
             'items' => $order->items ?? [],

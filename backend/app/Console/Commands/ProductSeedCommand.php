@@ -53,7 +53,7 @@ class ProductSeedCommand extends Command
             $variantCount = 2 + ($i % 3);
             $minPrice = null;
 
-            Variant::query()->where('product_id', (string) $product->_id)->delete();
+            Variant::query()->where('product_id', (string) $product->id)->delete();
 
             for ($v = 1; $v <= $variantCount; $v++) {
                 $size = $sizes[($i + $v) % count($sizes)];
@@ -67,7 +67,7 @@ class ProductSeedCommand extends Command
                 Variant::query()->updateOrCreate(
                     ['sku' => strtoupper(Str::slug($product->slug)).'-'.strtoupper($size).'-'.strtoupper(substr($color, 0, 3)).'-'.$paddedVariant],
                     [
-                        'product_id' => (string) $product->_id,
+                        'product_id' => (string) $product->id,
                         'size' => $size,
                         'color' => $color,
                         'price_minor' => $priceMinor,
@@ -100,12 +100,12 @@ class ProductSeedCommand extends Command
                 ]
             );
 
-            Variant::query()->where('product_id', (string) $draft->_id)->delete();
+            Variant::query()->where('product_id', (string) $draft->id)->delete();
 
             Variant::query()->updateOrCreate(
                 ['sku' => strtoupper(Str::slug($draft->slug)).'-DRAFT'],
                 [
-                    'product_id' => (string) $draft->_id,
+                    'product_id' => (string) $draft->id,
                     'size' => 'M',
                     'color' => 'ivory',
                     'price_minor' => 5000,

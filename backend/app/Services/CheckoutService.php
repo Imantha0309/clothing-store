@@ -9,7 +9,6 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Variant;
 use App\Models\WebhookEvent;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -23,7 +22,8 @@ class CheckoutService
 
         $existing = Order::query()->where('user_id', $userId)->where('idempotency_key', $idempotencyKey)->first();
         if ($existing) {
-            $payment = Payment::query()->where('order_id', (string) $existing->_id)->orderBy('created_at', 'desc')->first();
+            $payment = Payment::query()->where('order_id', (string) $existing->id)->orderBy('created_at', 'desc')->first();
+
             return $this->payload($existing, $payment);
         }
 
@@ -46,14 +46,13 @@ class CheckoutService
                 }
 
                 // Atomic reservation: only decrement if enough stock.
-                $updated = DB::connection('mongodb')->getCollection('variants')->updateOne(
-                    ['sku' => $sku, 'stock' => ['$gte' => $qty]],
-                    ['$inc' => ['stock' => -$qty]]
-                );
-
-                if (($updated->getModifiedCount() ?? 0) !== 1) {
+                // Use pessimistic lock to prevent race conditions.
+                $variant->lockForUpdate();
+                if ($variant->stock < $qty) {
                     throw ValidationException::withMessages(['cart' => 'One or more items are sold out.']);
                 }
+                $variant->stock -= $qty;
+                $variant->save();
 
                 $reserved[] = ['sku' => $sku, 'qty' => $qty];
                 $price = (int) $variant->price_minor;
@@ -91,7 +90,7 @@ class CheckoutService
             ]);
 
             $payment = Payment::query()->create([
-                'order_id' => (string) $order->_id,
+                'order_id' => $order->id,
                 'provider' => $provider,
                 'provider_ref' => 'sim_'.Str::uuid()->toString(),
                 'status' => 'pending',
@@ -110,10 +109,11 @@ class CheckoutService
         } catch (\Throwable $e) {
             // compensate reserved stock
             foreach ($reserved as $r) {
-                DB::connection('mongodb')->getCollection('variants')->updateOne(
-                    ['sku' => $r['sku']],
-                    ['$inc' => ['stock' => $r['qty']]]
-                );
+                $variant = Variant::query()->where('sku', $r['sku'])->first();
+                if ($variant) {
+                    $variant->stock += $r['qty'];
+                    $variant->save();
+                }
             }
             throw $e;
         }
@@ -151,7 +151,7 @@ class CheckoutService
             throw ValidationException::withMessages(['provider_ref' => 'Payment not found.']);
         }
 
-        $order = Order::query()->where('_id', $payment->order_id)->first();
+        $order = Order::query()->where('id', $payment->order_id)->first();
         if (! $order) {
             throw ValidationException::withMessages(['order' => 'Order not found.']);
         }
@@ -171,18 +171,21 @@ class CheckoutService
     {
         if ($simulation === 'success') {
             $this->markPaid($order, $payment);
+
             return;
         }
 
         if ($simulation === 'failure') {
             $this->markFailed($order, $payment, 'failed');
+
             return;
         }
 
         if ($simulation === 'timeout') {
             $payment->update(['status' => 'timed_out']);
-            $order->update(['payment_status' => 'timed_out']);
-            ReleaseOrderStock::dispatch((string) $order->_id)->delay(now()->addMinutes(15));
+            $order->update(['status' => Order::STATUS_CANCELLED, 'payment_status' => 'timed_out']);
+            ReleaseOrderStock::dispatch($order->id)->delay(now()->addMinutes(15));
+
             return;
         }
 
@@ -196,7 +199,7 @@ class CheckoutService
         }
         $payment->update(['status' => 'succeeded']);
         $order->update(['status' => Order::STATUS_PAID, 'payment_status' => 'succeeded']);
-        SendOrderConfirmation::dispatch((string) $order->_id);
+        SendOrderConfirmation::dispatch($order->id);
     }
 
     public function markFailed(Order $order, Payment $payment, string $status): void
@@ -215,10 +218,11 @@ class CheckoutService
             $sku = (string) ($item['variant_sku'] ?? '');
             $qty = (int) ($item['qty'] ?? 0);
             if ($sku !== '' && $qty > 0) {
-                DB::connection('mongodb')->getCollection('variants')->updateOne(
-                    ['sku' => $sku],
-                    ['$inc' => ['stock' => $qty]]
-                );
+                $variant = Variant::query()->where('sku', $sku)->first();
+                if ($variant) {
+                    $variant->stock += $qty;
+                    $variant->save();
+                }
             }
         }
     }
@@ -236,6 +240,7 @@ class CheckoutService
     public function signPayload(string $provider, array $payload): string
     {
         $secret = (string) config('services.simulated_payments.secret', 'test-secret');
+
         return hash_hmac('sha256', $provider.'.'.json_encode($payload), $secret);
     }
 
@@ -251,7 +256,7 @@ class CheckoutService
     {
         return [
             'order' => [
-                'id' => (string) $order->_id,
+                'id' => (string) $order->id,
                 'number' => $order->number,
                 'status' => $order->status,
                 'payment_status' => $order->payment_status,
@@ -260,7 +265,7 @@ class CheckoutService
                 'items' => $order->items,
             ],
             'payment' => $payment ? [
-                'id' => (string) $payment->_id,
+                'id' => (string) $payment->id,
                 'provider' => $payment->provider,
                 'provider_ref' => $payment->provider_ref,
                 'status' => $payment->status,

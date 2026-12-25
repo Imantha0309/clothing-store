@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use MongoDB\Laravel\Connection;
 use Tests\TestCase;
 
 class CheckoutTest extends TestCase
@@ -23,14 +22,8 @@ class CheckoutTest extends TestCase
     {
         parent::setUp();
 
-        $connection = DB::connection('mongodb');
-        if (! $connection instanceof Connection) {
-            throw new \RuntimeException('Expected MongoDB connection.');
-        }
-
-        $mongo = $connection->getMongoDB();
-        foreach (['products', 'variants', 'carts', 'users', 'orders', 'payments', 'webhook_events', 'personal_access_tokens', 'password_reset_tokens'] as $collection) {
-            $mongo->selectCollection($collection)->deleteMany([]);
+        foreach (['products', 'variants', 'carts', 'users', 'orders', 'payments', 'webhook_events', 'personal_access_tokens', 'password_reset_tokens'] as $table) {
+            DB::table($table)->delete();
         }
     }
 
@@ -146,7 +139,7 @@ class CheckoutTest extends TestCase
         ]);
 
         $variant = Variant::query()->create(array_merge([
-            'product_id' => (string) $product->_id,
+            'product_id' => $product->id,
             'sku' => 'TEST-'.Str::upper(Str::random(6)),
             'size' => 'M',
             'color' => 'ivory',
@@ -171,9 +164,9 @@ class CheckoutTest extends TestCase
     private function seedCartForUser(User $user, Product $product, Variant $variant, int $qty): void
     {
         Cart::query()->create([
-            'user_id' => (string) $user->_id,
+            'user_id' => (string) $user->id,
             'items' => [[
-                'product_id' => (string) $product->_id,
+                'product_id' => (string) $product->id,
                 'product_slug' => $product->slug,
                 'variant_sku' => $variant->sku,
                 'name' => $product->name,

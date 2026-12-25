@@ -1,11 +1,12 @@
 <?php
 
+use App\Http\Controllers\Api\Account\AccountController;
 use App\Http\Controllers\Api\Admin\AdminAuditLogController;
+use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
 use App\Http\Controllers\Api\Admin\AdminProductController;
 use App\Http\Controllers\Api\Admin\AdminStockController;
 use App\Http\Controllers\Api\Admin\AdminVariantController;
-use App\Http\Controllers\Api\Account\AccountController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
@@ -43,13 +44,16 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
 Route::post('/v1/webhooks/simulated', [CheckoutController::class, 'webhook']);
 
-Route::prefix('/v1/admin')->middleware('admin')->group(function (): void {
+Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'admin'])->group(function (): void {
+    Route::get('/dashboard', AdminDashboardController::class);
+
     Route::get('/products', [AdminProductController::class, 'index']);
     Route::post('/products', [AdminProductController::class, 'store']);
     Route::get('/products/{product}', [AdminProductController::class, 'show']);
     Route::patch('/products/{product}', [AdminProductController::class, 'update']);
     Route::delete('/products/{product}', [AdminProductController::class, 'destroy']);
     Route::post('/products/{product}/images', [AdminProductController::class, 'uploadImage']);
+    Route::delete('/products/{product}/images', [AdminProductController::class, 'destroyImage']);
 
     Route::get('/variants', [AdminVariantController::class, 'index']);
     Route::post('/variants', [AdminVariantController::class, 'store']);

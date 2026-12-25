@@ -14,9 +14,19 @@ use Illuminate\Support\Facades\Storage;
 
 class AdminProductController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $products = Product::query()->orderBy('name')->with('variants')->get();
+        $query = Product::query()->with('variants')->orderBy('name');
+
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $query->where(function ($builder) use ($search): void {
+                $builder->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('slug', 'like', '%'.$search.'%');
+            });
+        }
+
+        $products = $query->get();
 
         return response()->json([
             'data' => ProductResource::collection($products),
@@ -32,7 +42,7 @@ class AdminProductController extends Controller
 
         $product = Product::query()->create($data);
 
-        AuditLog::record('product.created', 'product', (string) $product->_id, ['after' => $product->toArray()]);
+        AuditLog::record('product.created', 'product', (string) $product->id, ['after' => $product->toArray()]);
 
         return response()->json(['data' => new ProductResource($product)], 201);
     }
@@ -48,7 +58,7 @@ class AdminProductController extends Controller
         $product->fill($request->validated());
         $product->save();
 
-        AuditLog::record('product.updated', 'product', (string) $product->_id, [
+        AuditLog::record('product.updated', 'product', (string) $product->id, [
             'before' => $before,
             'after' => $product->fresh()?->toArray(),
         ]);
@@ -61,7 +71,7 @@ class AdminProductController extends Controller
         $before = $product->toArray();
         $product->delete();
 
-        AuditLog::record('product.deleted', 'product', isset($before['_id']) ? (string) $before['_id'] : null, ['before' => $before]);
+        AuditLog::record('product.deleted', 'product', isset($before['id']) ? (string) $before['id'] : null, ['before' => $before]);
 
         return response()->json(['deleted' => true]);
     }
@@ -69,7 +79,7 @@ class AdminProductController extends Controller
     public function uploadImage(Request $request, Product $product): JsonResponse
     {
         $validated = $request->validate([
-            'image' => ['required', 'file', 'image', 'max:5120'],
+            'image' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $path = $validated['image']->store('products', 'public');
@@ -79,8 +89,37 @@ class AdminProductController extends Controller
         $images[] = $url;
         $product->update(['images' => $images]);
 
-        AuditLog::record('product.image_uploaded', 'product', (string) $product->_id, ['image' => $url]);
+        AuditLog::record('product.image_uploaded', 'product', (string) $product->id, ['image' => $url]);
 
         return response()->json(['data' => new ProductResource($product->fresh())], 201);
+    }
+
+    public function destroyImage(Request $request, Product $product): JsonResponse
+    {
+        $validated = $request->validate([
+            'image' => ['required', 'string', 'max:2048'],
+        ]);
+
+        $image = $validated['image'];
+        $images = is_array($product->images) ? $product->images : [];
+
+        if (! in_array($image, $images, true)) {
+            return response()->json(['message' => 'Image not found on product.'], 404);
+        }
+
+        $remaining = array_values(array_filter($images, fn ($img) => $img !== $image));
+        $product->update(['images' => $remaining]);
+
+        $storagePrefix = '/storage/';
+        if (str_starts_with($image, $storagePrefix)) {
+            $relativePath = substr($image, strlen($storagePrefix));
+            if ($relativePath !== false && $relativePath !== '') {
+                Storage::disk('public')->delete($relativePath);
+            }
+        }
+
+        AuditLog::record('product.image_deleted', 'product', (string) $product->id, ['image' => $image]);
+
+        return response()->json(['data' => new ProductResource($product->fresh())]);
     }
 }

@@ -14,7 +14,7 @@ class UpdateVariantRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'product_id' => ['sometimes', 'string'],
+            'product_id' => ['sometimes', 'integer', 'exists:products,id'],
             'sku' => ['sometimes', 'string', 'max:255'],
             'size' => ['sometimes', 'string', 'in:XS,S,M,L,XL,ONE'],
             'color' => ['sometimes', 'string', 'max:255'],

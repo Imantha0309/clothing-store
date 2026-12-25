@@ -3,8 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use MongoDB\Bson\ObjectId;
-use MongoDB\Laravel\Eloquent\Model as Eloquent;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property string $number
@@ -13,9 +12,9 @@ use MongoDB\Laravel\Eloquent\Model as Eloquent;
  * @property array $totals
  * @property string $status
  * @property array|null $address
- * @property-read ObjectId|string|null $id
+ * @property-read int|string|null $id
  */
-class Order extends Eloquent
+class Order extends Model
 {
     use HasFactory;
 
@@ -42,10 +41,6 @@ class Order extends Eloquent
         self::STATUS_CANCELLED => [],
         self::STATUS_REFUNDED => [],
     ];
-
-    protected $connection = 'mongodb';
-
-    protected $collection = 'orders';
 
     protected $fillable = [
         'number',

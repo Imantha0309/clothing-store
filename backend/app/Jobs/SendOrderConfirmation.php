@@ -16,17 +16,15 @@ class SendOrderConfirmation implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public function __construct(public string $orderId)
-    {
-    }
+    public function __construct(public string $orderId) {}
 
     public function handle(): void
     {
-        $order = Order::query()->where('_id', $this->orderId)->first();
+        $order = Order::query()->where('id', $this->orderId)->first();
         if (! $order) {
             return;
         }
-        $user = User::query()->where('_id', $order->user_id)->first();
+        $user = User::query()->where('id', $order->user_id)->first();
         if (! $user || ! $user->email) {
             return;
         }

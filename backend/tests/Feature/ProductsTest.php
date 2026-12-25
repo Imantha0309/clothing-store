@@ -6,7 +6,6 @@ use App\Models\Product;
 use App\Models\Variant;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use MongoDB\Laravel\Connection;
 use Tests\TestCase;
 
 class ProductsTest extends TestCase
@@ -21,15 +20,8 @@ class ProductsTest extends TestCase
             return;
         }
 
-        $connection = DB::connection('mongodb');
-
-        if (! $connection instanceof Connection) {
-            throw new \RuntimeException('Expected MongoDB connection.');
-        }
-
-        $mongo = $connection->getMongoDB();
-        $mongo->selectCollection('products')->deleteMany([]);
-        $mongo->selectCollection('variants')->deleteMany([]);
+        DB::table('variants')->delete();
+        DB::table('products')->delete();
 
         Artisan::call('products:seed');
         self::$seeded = true;
@@ -102,19 +94,20 @@ class ProductsTest extends TestCase
         $matchingProductIds = Variant::query()
             ->where('size', 'M')
             ->pluck('product_id')
+            ->map(fn ($id) => (string) $id)
             ->unique()
             ->all();
         $expectedCount = Product::query()
             ->where('status', 'published')
             ->get()
-            ->filter(fn (Product $product) => in_array((string) $product->_id, $matchingProductIds, true))
+            ->filter(fn (Product $product) => in_array((string) $product->id, $matchingProductIds, true))
             ->count();
 
         $this->assertCount($expectedCount, $products);
 
         foreach ($products as $product) {
             $dbProduct = Product::query()->where('slug', $product['slug'])->first();
-            $variants = Variant::query()->where('product_id', $dbProduct->_id)->get();
+            $variants = Variant::query()->where('product_id', $dbProduct->id)->get();
             $this->assertContains('M', $variants->pluck('size')->all());
         }
     }
@@ -130,7 +123,7 @@ class ProductsTest extends TestCase
 
         foreach ($data as $product) {
             $dbProduct = Product::query()->where('slug', $product['slug'])->first();
-            $variants = Variant::query()->where('product_id', $dbProduct->_id)->get();
+            $variants = Variant::query()->where('product_id', $dbProduct->id)->get();
             $this->assertContains('ivory', $variants->pluck('color')->all());
         }
     }
@@ -303,7 +296,7 @@ class ProductsTest extends TestCase
         ]);
 
         Variant::query()->create([
-            'product_id' => (string) $product->_id,
+            'product_id' => (string) $product->id,
             'sku' => 'SAME-VARIANT-CHECK-M-IVO',
             'size' => 'M',
             'color' => 'ivory',
@@ -312,7 +305,7 @@ class ProductsTest extends TestCase
         ]);
 
         Variant::query()->create([
-            'product_id' => (string) $product->_id,
+            'product_id' => (string) $product->id,
             'sku' => 'SAME-VARIANT-CHECK-L-OBS',
             'size' => 'L',
             'color' => 'obsidian',
@@ -338,7 +331,7 @@ class ProductsTest extends TestCase
         $matching->assertStatus(200);
         $this->assertContains('same-variant-check', collect($matching->json('data'))->pluck('slug')->all());
 
-        Variant::query()->where('product_id', (string) $product->_id)->delete();
+        Variant::query()->where('product_id', (string) $product->id)->delete();
         $product->delete();
     }
 }

@@ -3,9 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use MongoDB\Bson\ObjectId;
-use MongoDB\Laravel\Eloquent\Model as Eloquent;
 
 /**
  * @property string $product_id
@@ -14,17 +13,13 @@ use MongoDB\Laravel\Eloquent\Model as Eloquent;
  * @property string $color
  * @property int $price_minor
  * @property int $stock
- * @property-read ObjectId|string|null $id
+ * @property-read int|string|null $id
  *
  * @method BelongsTo product()
  */
-class Variant extends Eloquent
+class Variant extends Model
 {
     use HasFactory;
-
-    protected $connection = 'mongodb';
-
-    protected $collection = 'variants';
 
     protected $fillable = [
         'product_id',

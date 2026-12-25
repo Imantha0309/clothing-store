@@ -14,6 +14,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { StyleguidePage } from './pages/StyleguidePage';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminAuditLogsPage } from './pages/admin/AdminAuditLogsPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
 import { AdminStockPage } from './pages/admin/AdminStockPage';
@@ -56,6 +57,7 @@ export default function App() {
           </Route>
           <Route path="/styleguide" element={<StyleguidePage />} />
           <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboardPage />} />
             <Route path="products" element={<AdminProductsPage />} />
             <Route path="variants" element={<AdminVariantsPage />} />
             <Route path="stock" element={<AdminStockPage />} />

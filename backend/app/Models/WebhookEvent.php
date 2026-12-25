@@ -3,15 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use MongoDB\Laravel\Eloquent\Model as Eloquent;
+use Illuminate\Database\Eloquent\Model;
 
-class WebhookEvent extends Eloquent
+class WebhookEvent extends Model
 {
     use HasFactory;
-
-    protected $connection = 'mongodb';
-
-    protected $collection = 'webhook_events';
 
     protected $fillable = [
         'provider',

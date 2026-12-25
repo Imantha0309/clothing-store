@@ -3,9 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use MongoDB\Bson\ObjectId;
-use MongoDB\Laravel\Eloquent\Model as Eloquent;
 
 /**
  * @property string $name
@@ -19,17 +18,13 @@ use MongoDB\Laravel\Eloquent\Model as Eloquent;
  * @property string|null $care
  * @property string $status
  * @property int $min_price_minor
- * @property-read ObjectId|string|null $id
+ * @property-read int|string|null $id
  *
  * @method HasMany variants()
  */
-class Product extends Eloquent
+class Product extends Model
 {
     use HasFactory;
-
-    protected $connection = 'mongodb';
-
-    protected $collection = 'products';
 
     protected $fillable = [
         'name',

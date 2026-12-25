@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AuthContext } from '../../lib/auth-context';
 import { AdminLayout } from './AdminLayout';
 import { AdminAuditLogsPage } from './AdminAuditLogsPage';
 import { AdminOrdersPage } from './AdminOrdersPage';
@@ -10,17 +11,27 @@ import { AdminVariantsPage } from './AdminVariantsPage';
 
 function renderAdmin(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route path="products" element={<AdminProductsPage />} />
-          <Route path="variants" element={<AdminVariantsPage />} />
-          <Route path="stock" element={<AdminStockPage />} />
-          <Route path="orders" element={<AdminOrdersPage />} />
-          <Route path="audit-logs" element={<AdminAuditLogsPage />} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <AuthContext.Provider
+      value={{
+        user: { id: '1', name: 'Admin', email: 'admin@example.com', is_admin: true, addresses: [] },
+        token: 'test-token',
+        login: async () => {},
+        register: async () => {},
+        logout: async () => {},
+      }}
+    >
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route path="products" element={<AdminProductsPage />} />
+            <Route path="variants" element={<AdminVariantsPage />} />
+            <Route path="stock" element={<AdminStockPage />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>,
   );
 }
 
@@ -32,7 +43,7 @@ describe('Admin pages', () => {
   it('renders products', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [{ slug: 'linen-shirt', name: 'Linen Shirt', status: 'draft', gender: 'women', category: 'tops' }] }),
+      json: async () => ({ data: [{ id: 1, slug: 'linen-shirt', name: 'Linen Shirt', status: 'draft', gender: 'women', category: 'tops', drop: '001-first-light' }] }),
     }));
     renderAdmin('/admin/products');
     expect(await screen.findByText('Linen Shirt')).toBeInTheDocument();
@@ -40,9 +51,18 @@ describe('Admin pages', () => {
   });
 
   it('renders variants', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ data: [{ sku: 'SKU-1', size: 'M', color: 'ivory', price_minor: 1000, stock: 2 }] }),
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/v1/admin/products')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ data: [{ id: 1, name: 'Linen Shirt', slug: 'linen-shirt' }] }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ data: [{ id: 10, product_id: 1, sku: 'SKU-1', size: 'M', color: 'ivory', price_minor: 1000, stock: 2 }] }),
+      });
     }));
     renderAdmin('/admin/variants');
     expect(await screen.findByText('SKU-1')).toBeInTheDocument();

@@ -31,7 +31,7 @@ class AdminStockController extends Controller
         $before = $variant->stock;
         $variant->update(['stock' => $validated['stock']]);
 
-        AuditLog::record('variant.stock_updated', 'variant', (string) $variant->_id, [
+        AuditLog::record('variant.stock_updated', 'variant', (string) $variant->id, [
             'before_stock' => $before,
             'after_stock' => $variant->stock,
         ]);

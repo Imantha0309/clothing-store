@@ -39,7 +39,7 @@ class AdminOrderController extends Controller
         $before = $order->status;
         $order->update(['status' => $next]);
 
-        AuditLog::record('order.status_changed', 'order', (string) $order->_id, [
+        AuditLog::record('order.status_changed', 'order', (string) $order->id, [
             'before_status' => $before,
             'after_status' => $next,
         ]);
