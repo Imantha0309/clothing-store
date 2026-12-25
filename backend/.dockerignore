@@ -1,4 +1,4 @@
-.git
+﻿.git
 .gitignore
 .env
 .env.*
@@ -13,6 +13,8 @@ storage/framework/views/*
 bootstrap/cache/*.php
 public/storage
 database/*.sqlite
+*.sqlite
 Dockerfile
 .dockerignore
 README.md
+

@@ -1,11 +1,11 @@
-# Production/demo Dockerfile for Laravel (Render Docker web service)
+﻿# Production/demo Dockerfile for Laravel (Render Docker web service)
 # Includes MongoDB extension for Atlas.
 
 FROM composer:2 AS vendor
 
 WORKDIR /app
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --prefer-dist --no-interaction --no-progress --ignore-platform-req=ext-mongodb
+RUN composer install --no-dev --prefer-dist --no-interaction --no-progress --no-scripts --ignore-platform-req=ext-mongodb
 
 FROM php:8.3-cli-bookworm
 
@@ -43,6 +43,8 @@ RUN mkdir -p \
         storage/logs \
         bootstrap/cache \
     && chmod -R ug+rwX storage bootstrap/cache
+
+RUN php artisan package:discover --ansi
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
