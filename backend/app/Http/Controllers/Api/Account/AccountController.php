@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Account;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Account\StoreAddressRequest;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -13,8 +14,13 @@ class AccountController extends Controller
 {
     public function orders(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
         $orders = Order::query()
-            ->where('user_id', (string) $request->user()->_id)
+            ->where('user_id', (string) $user->_id)
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -25,9 +31,14 @@ class AccountController extends Controller
 
     public function showOrder(Request $request, string $order): JsonResponse
     {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
         $found = Order::query()
             ->where('_id', $order)
-            ->where('user_id', (string) $request->user()->_id)
+            ->where('user_id', (string) $user->_id)
             ->first();
 
         if (! $found) {
@@ -39,12 +50,20 @@ class AccountController extends Controller
 
     public function listAddresses(Request $request): JsonResponse
     {
-        return response()->json(['data' => $request->user()->addresses ?? []]);
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        return response()->json(['data' => $user->addresses ?? []]);
     }
 
     public function storeAddress(StoreAddressRequest $request): JsonResponse
     {
         $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
         $addresses = $user->addresses ?? [];
         $address = array_merge($request->validated(), ['id' => (string) Str::uuid()]);
         if (! empty($address['is_default'])) {
@@ -62,6 +81,9 @@ class AccountController extends Controller
     public function updateAddress(StoreAddressRequest $request, string $addressId): JsonResponse
     {
         $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
         $addresses = $user->addresses ?? [];
         $found = false;
         foreach ($addresses as &$existing) {
@@ -87,6 +109,9 @@ class AccountController extends Controller
     public function deleteAddress(Request $request, string $addressId): JsonResponse
     {
         $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
         $addresses = array_values(array_filter(
             $user->addresses ?? [],
             fn (array $a) => ($a['id'] ?? null) !== $addressId

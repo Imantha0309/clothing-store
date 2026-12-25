@@ -12,6 +12,7 @@ use App\Models\WebhookEvent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use MongoDB\Laravel\Connection;
 
 class CheckoutService
 {
@@ -47,12 +48,12 @@ class CheckoutService
                 }
 
                 // Atomic reservation: only decrement if enough stock.
-                $updated = DB::connection('mongodb')->getCollection('variants')->updateOne(
+                $updated = $this->mongo()->getCollection('variants')->updateOne(
                     ['sku' => $sku, 'stock' => ['$gte' => $qty]],
                     ['$inc' => ['stock' => -$qty]]
                 );
 
-                if (($updated->getModifiedCount() ?? 0) !== 1) {
+                if ($updated->getModifiedCount() !== 1) {
                     throw ValidationException::withMessages(['cart' => 'One or more items are sold out.']);
                 }
 
@@ -111,7 +112,7 @@ class CheckoutService
         } catch (\Throwable $e) {
             // compensate reserved stock
             foreach ($reserved as $r) {
-                DB::connection('mongodb')->getCollection('variants')->updateOne(
+                $this->mongo()->getCollection('variants')->updateOne(
                     ['sku' => $r['sku']],
                     ['$inc' => ['stock' => $r['qty']]]
                 );
@@ -219,7 +220,7 @@ class CheckoutService
             $sku = (string) ($item['variant_sku'] ?? '');
             $qty = (int) ($item['qty'] ?? 0);
             if ($sku !== '' && $qty > 0) {
-                DB::connection('mongodb')->getCollection('variants')->updateOne(
+                $this->mongo()->getCollection('variants')->updateOne(
                     ['sku' => $sku],
                     ['$inc' => ['stock' => $qty]]
                 );
@@ -250,6 +251,16 @@ class CheckoutService
         if (! hash_equals($expected, $signature)) {
             throw ValidationException::withMessages(['signature' => 'Invalid webhook signature.']);
         }
+    }
+
+    private function mongo(): Connection
+    {
+        $connection = DB::connection('mongodb');
+        if (! $connection instanceof Connection) {
+            throw new \RuntimeException('MongoDB connection required.');
+        }
+
+        return $connection;
     }
 
     private function payload(Order $order, ?Payment $payment): array

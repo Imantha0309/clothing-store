@@ -62,8 +62,8 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         $user = $request->user();
-        if ($user && $request->user()?->currentAccessToken()) {
-            $request->user()->currentAccessToken()->delete();
+        if ($user instanceof User) {
+            $user->currentAccessToken()->delete();
         }
 
         return response()->json(['data' => ['ok' => true]]);
@@ -71,7 +71,12 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->userPayload($request->user())]);
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        return response()->json(['data' => $this->userPayload($user)]);
     }
 
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse

@@ -7,10 +7,20 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use MongoDB\BSON\ObjectId;
+use MongoDB\BSON\UTCDateTime;
 use MongoDB\Laravel\Auth\User as Authenticatable;
 
 /**
+ * @property ObjectId|string|null $_id
+ * @property string $name
+ * @property string $email
+ * @property string $password
  * @property bool $is_admin
+ * @property array<int, array<string, mixed>>|null $addresses
+ * @property UTCDateTime|\DateTimeInterface|string|null $email_verified_at
+ * @property UTCDateTime|\DateTimeInterface|string|null $created_at
+ * @property UTCDateTime|\DateTimeInterface|string|null $updated_at
  */
 class User extends Authenticatable
 {

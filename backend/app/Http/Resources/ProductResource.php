@@ -4,8 +4,10 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use MongoDB\BSON\ObjectId;
 
 /**
+ * @property-read ObjectId|string|null $id
  * @property string $slug
  * @property string $name
  * @property string $gender
