@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\Api\Account\AccountController;
 use App\Http\Controllers\Api\Admin\AdminAuditLogController;
@@ -69,4 +69,3 @@ Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'admin'])->group(functio
 
     Route::get('/audit-logs', [AdminAuditLogController::class, 'index']);
 });
-
