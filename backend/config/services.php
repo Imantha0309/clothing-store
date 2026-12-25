@@ -39,4 +39,8 @@ return [
         'secret' => env('SIMULATED_PAYMENTS_SECRET', 'test-secret'),
     ],
 
+    'cloudinary' => [
+        'url' => env('CLOUDINARY_URL'),
+    ],
+
 ];

@@ -8,12 +8,16 @@ use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\AuditLog;
 use App\Models\Product;
+use App\Services\CloudinaryImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 class AdminProductController extends Controller
 {
+    public function __construct(private readonly CloudinaryImageService $cloudinary) {}
+
     public function index(Request $request): JsonResponse
     {
         $query = Product::query()->with('variants')->orderBy('name');
@@ -82,8 +86,16 @@ class AdminProductController extends Controller
             'image' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        $path = $validated['image']->store('products', 'public');
-        $url = Storage::disk('public')->url($path);
+        /** @var UploadedFile $file */
+        $file = $validated['image'];
+
+        if ($this->cloudinary->isEnabled()) {
+            $upload = $this->cloudinary->upload($file);
+            $url = $upload['url'];
+        } else {
+            $path = $file->store('products', 'public');
+            $url = '/storage/'.ltrim($path, '/');
+        }
 
         $images = $product->images ?? [];
         $images[] = $url;
@@ -110,16 +122,37 @@ class AdminProductController extends Controller
         $remaining = array_values(array_filter($images, fn ($img) => $img !== $image));
         $product->update(['images' => $remaining]);
 
-        $storagePrefix = '/storage/';
-        if (str_starts_with($image, $storagePrefix)) {
-            $relativePath = substr($image, strlen($storagePrefix));
-            if ($relativePath !== '') {
-                Storage::disk('public')->delete($relativePath);
-            }
+        $storagePath = $this->storagePathFromImage($image);
+        if ($storagePath !== null) {
+            Storage::disk('public')->delete($storagePath);
+        } else {
+            $this->cloudinary->deleteByUrl($image);
         }
 
         AuditLog::record('product.image_deleted', 'product', (string) $product->id, ['image' => $image]);
 
         return response()->json(['data' => new ProductResource($product->fresh())]);
+    }
+
+    private function storagePathFromImage(string $image): ?string
+    {
+        $storagePrefix = '/storage/';
+        $path = $image;
+
+        if (str_starts_with($image, 'http://') || str_starts_with($image, 'https://')) {
+            $parsedPath = parse_url($image, PHP_URL_PATH);
+            if (! is_string($parsedPath) || $parsedPath === '') {
+                return null;
+            }
+            $path = $parsedPath;
+        }
+
+        if (! str_starts_with($path, $storagePrefix)) {
+            return null;
+        }
+
+        $relativePath = ltrim(substr($path, strlen($storagePrefix)), '/');
+
+        return $relativePath !== '' ? $relativePath : null;
     }
 }

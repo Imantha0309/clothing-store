@@ -10,6 +10,7 @@ use App\Models\Variant;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -161,6 +162,74 @@ class AdminTest extends TestCase
         $this->assertSame(3000, $product->min_price_minor);
     }
 
+    public function test_admin_can_upload_product_image_to_cloudinary_when_configured(): void
+    {
+        config(['services.cloudinary.url' => 'cloudinary://test-key:test-secret@demo-cloud']);
+
+        Http::fake([
+            'https://api.cloudinary.com/v1_1/demo-cloud/image/upload' => Http::response([
+                'secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v1/clothing-store/products/hero.png',
+                'public_id' => 'clothing-store/products/hero',
+            ], 200),
+        ]);
+
+        $admin = User::factory()->admin()->create();
+        $product = $this->makeProduct();
+
+        $response = $this->actingAs($admin)->postJson("/api/v1/admin/products/{$product->id}/images", [
+            'image' => UploadedFile::fake()->createWithContent(
+                'hero.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+            ),
+        ]);
+
+        $response->assertStatus(201);
+        $images = $response->json('data.images');
+        $this->assertCount(1, $images);
+        $this->assertSame('https://res.cloudinary.com/demo-cloud/image/upload/v1/clothing-store/products/hero.png', $images[0]);
+
+        Http::assertSent(function ($request) {
+            $data = collect($request->data())->mapWithKeys(function ($part) {
+                return [($part['name'] ?? '') => $part['contents'] ?? null];
+            });
+
+            return $request->url() === 'https://api.cloudinary.com/v1_1/demo-cloud/image/upload'
+                && $data->get('api_key') === 'test-key'
+                && $data->get('folder') === 'clothing-store/products'
+                && $data->get('timestamp') !== null
+                && is_string($data->get('signature'))
+                && strlen((string) $data->get('signature')) === 40;
+        });
+    }
+
+    public function test_admin_can_delete_cloudinary_product_image(): void
+    {
+        config(['services.cloudinary.url' => 'cloudinary://test-key:test-secret@demo-cloud']);
+
+        Http::fake([
+            'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy' => Http::response(['result' => 'ok'], 200),
+        ]);
+
+        $admin = User::factory()->admin()->create();
+        $image = 'https://res.cloudinary.com/demo-cloud/image/upload/v1710000000/clothing-store/products/hero.png';
+        $product = $this->makeProduct(['images' => [$image]]);
+
+        $response = $this->actingAs($admin)->deleteJson("/api/v1/admin/products/{$product->id}/images", [
+            'image' => $image,
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertSame([], $response->json('data.images'));
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy'
+                && $request['api_key'] === 'test-key'
+                && $request['public_id'] === 'clothing-store/products/hero'
+                && isset($request['timestamp'])
+                && isset($request['signature']);
+        });
+    }
+
     public function test_admin_can_upload_product_image(): void
     {
         Storage::fake('public');
@@ -175,7 +244,11 @@ class AdminTest extends TestCase
         ]);
 
         $response->assertStatus(201);
-        $this->assertCount(1, $response->json('data.images'));
+        $images = $response->json('data.images');
+        $this->assertCount(1, $images);
+        $this->assertIsString($images[0]);
+        $this->assertStringStartsWith('/storage/products/', $images[0]);
+        $this->assertStringNotContainsString('http://localhost', $images[0]);
     }
 
     public function test_admin_can_update_stock_and_list_low_stock(): void

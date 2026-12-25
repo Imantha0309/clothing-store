@@ -46,6 +46,7 @@ Do **not** commit secrets. Set secrets only in Render/Cloudflare/Atlas dashboard
 | `SIMULATED_PAYMENTS_SECRET` | yes | secret; demo simulated payments only |
 | `SIMULATED_WEBHOOK_SECRET` | yes | secret; demo simulated payments only |
 | `RUN_MIGRATIONS` | no | `true` to run migrations on container start (use carefully) |
+| `CLOUDINARY_URL` | no | Cloudinary URL (secret). When set, admin product image uploads use signed Cloudinary upload; when unset, local storage is used |
 
 ### Render notes
 - Render sets `PORT`; the container entrypoint uses it.
