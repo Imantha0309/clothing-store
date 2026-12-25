@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageMeta } from '../components/PageMeta';
+import { apiUrl } from '../lib/apiBase';
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
@@ -13,7 +14,7 @@ export function ResetPasswordPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const res = await fetch('/api/v1/auth/reset-password', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ email, token, password, password_confirmation: password }) });
+    const res = await fetch(apiUrl('/api/v1/auth/reset-password'), { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ email, token, password, password_confirmation: password }) });
     if (!res.ok) { const d = await res.json().catch(() => ({})); setError((d as {message?:string}).message ?? 'Reset failed.'); return; }
     setDone(true);
   }

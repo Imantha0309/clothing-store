@@ -16,9 +16,7 @@ class SendOrderConfirmation implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public function __construct(public string $orderId)
-    {
-    }
+    public function __construct(public string $orderId) {}
 
     public function handle(): void
     {

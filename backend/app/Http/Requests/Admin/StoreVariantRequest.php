@@ -14,7 +14,7 @@ class StoreVariantRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'product_id' => ['required', 'string'],
+            'product_id' => ['required', 'string', 'max:255', 'exists:products,id'],
             'sku' => ['required', 'string', 'max:255'],
             'size' => ['required', 'string', 'in:XS,S,M,L,XL,ONE'],
             'color' => ['required', 'string', 'max:255'],

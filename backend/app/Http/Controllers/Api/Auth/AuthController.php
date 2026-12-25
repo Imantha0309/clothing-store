@@ -18,9 +18,8 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly CartService $cartService)
-    {
-    }
+    public function __construct(private readonly CartService $cartService) {}
+
     public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();

@@ -1,4 +1,6 @@
-﻿export type CartItem = {
+﻿import { apiUrl } from './apiBase';
+
+export type CartItem = {
   product_slug: string;
   variant_sku: string;
   name: string;
@@ -34,7 +36,7 @@ export function setCartToken(token: string) {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getCartToken();
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...init,
     headers: {
       Accept: 'application/json',

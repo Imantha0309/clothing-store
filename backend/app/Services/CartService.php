@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Cart;
 use App\Models\Product;
+use App\Models\User;
 use App\Models\Variant;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -43,7 +44,7 @@ class CartService
         ]);
     }
 
-    public function mergeGuestIntoUser(Cart $guestCart, \App\Models\User $user): Cart
+    public function mergeGuestIntoUser(Cart $guestCart, User $user): Cart
     {
         $userCart = $this->getOrCreateForUser((string) $user->_id);
         $items = $userCart->items ?? [];

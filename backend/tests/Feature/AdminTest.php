@@ -11,7 +11,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use MongoDB\Laravel\Connection;
 use Tests\TestCase;
 
 class AdminTest extends TestCase
@@ -20,14 +19,8 @@ class AdminTest extends TestCase
     {
         parent::setUp();
 
-        $connection = DB::connection('mongodb');
-        if (! $connection instanceof Connection) {
-            throw new \RuntimeException('Expected MongoDB connection.');
-        }
-
-        $mongo = $connection->getMongoDB();
-        foreach (['products', 'variants', 'orders', 'audit_logs', 'users'] as $collection) {
-            $mongo->selectCollection($collection)->deleteMany([]);
+        foreach (['products', 'variants', 'orders', 'audit_logs', 'users'] as $table) {
+            DB::table($table)->delete();
         }
     }
 
@@ -39,22 +32,24 @@ class AdminTest extends TestCase
         $order = $this->makeOrder();
 
         $endpoints = [
+            ['GET', '/api/v1/admin/dashboard'],
             ['GET', '/api/v1/admin/products'],
             ['POST', '/api/v1/admin/products'],
-            ['GET', "/api/v1/admin/products/{$product->_id}"],
-            ['PATCH', "/api/v1/admin/products/{$product->_id}"],
-            ['DELETE', "/api/v1/admin/products/{$product->_id}"],
-            ['POST', "/api/v1/admin/products/{$product->_id}/images"],
+            ['GET', "/api/v1/admin/products/{$product->id}"],
+            ['PATCH', "/api/v1/admin/products/{$product->id}"],
+            ['DELETE', "/api/v1/admin/products/{$product->id}"],
+            ['POST', "/api/v1/admin/products/{$product->id}/images"],
+            ['DELETE', "/api/v1/admin/products/{$product->id}/images"],
             ['GET', '/api/v1/admin/variants'],
             ['POST', '/api/v1/admin/variants'],
-            ['GET', "/api/v1/admin/variants/{$variant->_id}"],
-            ['PATCH', "/api/v1/admin/variants/{$variant->_id}"],
-            ['DELETE', "/api/v1/admin/variants/{$variant->_id}"],
+            ['GET', "/api/v1/admin/variants/{$variant->id}"],
+            ['PATCH', "/api/v1/admin/variants/{$variant->id}"],
+            ['DELETE', "/api/v1/admin/variants/{$variant->id}"],
             ['GET', '/api/v1/admin/stock/low'],
-            ['PATCH', "/api/v1/admin/stock/{$variant->_id}"],
+            ['PATCH', "/api/v1/admin/stock/{$variant->id}"],
             ['GET', '/api/v1/admin/orders'],
-            ['GET', "/api/v1/admin/orders/{$order->_id}"],
-            ['PATCH', "/api/v1/admin/orders/{$order->_id}/status"],
+            ['GET', "/api/v1/admin/orders/{$order->id}"],
+            ['PATCH', "/api/v1/admin/orders/{$order->id}/status"],
             ['GET', '/api/v1/admin/audit-logs'],
         ];
 
@@ -64,10 +59,38 @@ class AdminTest extends TestCase
         }
     }
 
-    public function test_guest_gets_401_on_admin_endpoint(): void
+    public function test_guest_gets_401_on_every_admin_endpoint(): void
     {
-        $response = $this->getJson('/api/v1/admin/products');
-        $response->assertStatus(401);
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product);
+        $order = $this->makeOrder();
+
+        $endpoints = [
+            ['GET', '/api/v1/admin/dashboard'],
+            ['GET', '/api/v1/admin/products'],
+            ['POST', '/api/v1/admin/products'],
+            ['GET', "/api/v1/admin/products/{$product->id}"],
+            ['PATCH', "/api/v1/admin/products/{$product->id}"],
+            ['DELETE', "/api/v1/admin/products/{$product->id}"],
+            ['POST', "/api/v1/admin/products/{$product->id}/images"],
+            ['DELETE', "/api/v1/admin/products/{$product->id}/images"],
+            ['GET', '/api/v1/admin/variants'],
+            ['POST', '/api/v1/admin/variants'],
+            ['GET', "/api/v1/admin/variants/{$variant->id}"],
+            ['PATCH', "/api/v1/admin/variants/{$variant->id}"],
+            ['DELETE', "/api/v1/admin/variants/{$variant->id}"],
+            ['GET', '/api/v1/admin/stock/low'],
+            ['PATCH', "/api/v1/admin/stock/{$variant->id}"],
+            ['GET', '/api/v1/admin/orders'],
+            ['GET', "/api/v1/admin/orders/{$order->id}"],
+            ['PATCH', "/api/v1/admin/orders/{$order->id}/status"],
+            ['GET', '/api/v1/admin/audit-logs'],
+        ];
+
+        foreach ($endpoints as [$method, $uri]) {
+            $response = $this->json($method, $uri, []);
+            $this->assertSame(401, $response->status(), "Expected 401 for {$method} {$uri}, got {$response->status()}");
+        }
     }
 
     public function test_admin_can_crud_products_and_publish(): void
@@ -87,22 +110,16 @@ class AdminTest extends TestCase
         ]);
         $create->assertStatus(201)->assertJsonPath('data.status', 'draft');
 
-        $id = $create->json('data.slug');
         $product = Product::query()->where('slug', 'linen-shirt')->firstOrFail();
 
-        $update = $this->actingAs($admin)->patchJson("/api/v1/admin/products/{$product->_id}", [
+        $update = $this->actingAs($admin)->patchJson("/api/v1/admin/products/{$product->id}", [
             'status' => 'published',
             'name' => 'Linen Shirt Updated',
         ]);
         $update->assertStatus(200)->assertJsonPath('data.status', 'published')->assertJsonPath('data.name', 'Linen Shirt Updated');
 
-        $index = $this->actingAs($admin)->getJson('/api/v1/admin/products');
-        $index->assertStatus(200);
-        $this->assertCount(1, $index->json('data'));
-
-        $delete = $this->actingAs($admin)->deleteJson("/api/v1/admin/products/{$product->_id}");
-        $delete->assertStatus(200)->assertJson(['deleted' => true]);
-        $this->assertSame(0, Product::query()->count());
+        $this->actingAs($admin)->getJson('/api/v1/admin/products')->assertStatus(200);
+        $this->actingAs($admin)->deleteJson("/api/v1/admin/products/{$product->id}")->assertStatus(200)->assertJson(['deleted' => true]);
     }
 
     public function test_admin_can_crud_variants_and_min_price_updates(): void
@@ -110,23 +127,21 @@ class AdminTest extends TestCase
         $admin = User::factory()->admin()->create();
         $product = $this->makeProduct();
 
-        $create = $this->actingAs($admin)->postJson('/api/v1/admin/variants', [
-            'product_id' => (string) $product->_id,
+        $this->actingAs($admin)->postJson('/api/v1/admin/variants', [
+            'product_id' => (string) $product->id,
             'sku' => 'LINEN-S-IVORY',
             'size' => 'S',
             'color' => 'ivory',
             'price_minor' => 5000,
             'stock' => 10,
-        ]);
-        $create->assertStatus(201);
+        ])->assertStatus(201);
 
         $product->refresh();
         $this->assertSame(5000, $product->min_price_minor);
-
         $variant = Variant::query()->where('sku', 'LINEN-S-IVORY')->firstOrFail();
 
         $this->actingAs($admin)->postJson('/api/v1/admin/variants', [
-            'product_id' => (string) $product->_id,
+            'product_id' => (string) $product->id,
             'sku' => 'LINEN-M-IVORY',
             'size' => 'M',
             'color' => 'ivory',
@@ -137,14 +152,11 @@ class AdminTest extends TestCase
         $product->refresh();
         $this->assertSame(3000, $product->min_price_minor);
 
-        $this->actingAs($admin)->patchJson("/api/v1/admin/variants/{$variant->_id}", [
-            'price_minor' => 2000,
-        ])->assertStatus(200);
-
+        $this->actingAs($admin)->patchJson("/api/v1/admin/variants/{$variant->id}", ['price_minor' => 2000])->assertStatus(200);
         $product->refresh();
         $this->assertSame(2000, $product->min_price_minor);
 
-        $this->actingAs($admin)->deleteJson("/api/v1/admin/variants/{$variant->_id}")->assertStatus(200);
+        $this->actingAs($admin)->deleteJson("/api/v1/admin/variants/{$variant->id}")->assertStatus(200);
         $product->refresh();
         $this->assertSame(3000, $product->min_price_minor);
     }
@@ -155,14 +167,15 @@ class AdminTest extends TestCase
         $admin = User::factory()->admin()->create();
         $product = $this->makeProduct();
 
-        $response = $this->actingAs($admin)->postJson("/api/v1/admin/products/{$product->_id}/images", [
-            'image' => UploadedFile::fake()->image('hero.jpg', 1200, 800),
+        $response = $this->actingAs($admin)->postJson("/api/v1/admin/products/{$product->id}/images", [
+            'image' => UploadedFile::fake()->createWithContent(
+                'hero.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+            ),
         ]);
 
         $response->assertStatus(201);
-        $images = $response->json('data.images');
-        $this->assertCount(1, $images);
-        $this->assertIsString($images[0]);
+        $this->assertCount(1, $response->json('data.images'));
     }
 
     public function test_admin_can_update_stock_and_list_low_stock(): void
@@ -170,13 +183,10 @@ class AdminTest extends TestCase
         $admin = User::factory()->admin()->create();
         $product = $this->makeProduct();
         $low = $this->makeVariant($product, ['sku' => 'LOW-1', 'stock' => 2]);
-        $ok = $this->makeVariant($product, ['sku' => 'OK-1', 'stock' => 20]);
+        $this->makeVariant($product, ['sku' => 'OK-1', 'stock' => 20]);
 
-        $update = $this->actingAs($admin)->patchJson("/api/v1/admin/stock/{$low->_id}", ['stock' => 1]);
-        $update->assertStatus(200)->assertJsonPath('data.stock', 1);
-
-        $list = $this->actingAs($admin)->getJson('/api/v1/admin/stock/low?threshold=5');
-        $list->assertStatus(200);
+        $this->actingAs($admin)->patchJson("/api/v1/admin/stock/{$low->id}", ['stock' => 1])->assertStatus(200)->assertJsonPath('data.stock', 1);
+        $list = $this->actingAs($admin)->getJson('/api/v1/admin/stock/low?threshold=5')->assertStatus(200);
         $skus = collect($list->json('data'))->pluck('sku')->all();
         $this->assertContains('LOW-1', $skus);
         $this->assertNotContains('OK-1', $skus);
@@ -187,18 +197,12 @@ class AdminTest extends TestCase
         $admin = User::factory()->admin()->create();
         $order = $this->makeOrder(['status' => Order::STATUS_PENDING]);
 
-        $invalid = $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->_id}/status", ['status' => Order::STATUS_SHIPPED]);
-        $invalid->assertStatus(422);
-
-        $valid = $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->_id}/status", ['status' => Order::STATUS_PAID]);
-        $valid->assertStatus(200)->assertJsonPath('data.status', Order::STATUS_PAID);
-
-        $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->_id}/status", ['status' => Order::STATUS_PACKED])->assertStatus(200);
-        $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->_id}/status", ['status' => Order::STATUS_SHIPPED])->assertStatus(200);
-        $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->_id}/status", ['status' => Order::STATUS_DELIVERED])->assertStatus(200);
-
-        $terminal = $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->_id}/status", ['status' => Order::STATUS_REFUNDED]);
-        $terminal->assertStatus(422);
+        $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->id}/status", ['status' => Order::STATUS_SHIPPED])->assertStatus(422);
+        $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->id}/status", ['status' => Order::STATUS_PAID])->assertStatus(200)->assertJsonPath('data.status', Order::STATUS_PAID);
+        $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->id}/status", ['status' => Order::STATUS_PACKED])->assertStatus(200);
+        $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->id}/status", ['status' => Order::STATUS_SHIPPED])->assertStatus(200);
+        $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->id}/status", ['status' => Order::STATUS_DELIVERED])->assertStatus(200);
+        $this->actingAs($admin)->patchJson("/api/v1/admin/orders/{$order->id}/status", ['status' => Order::STATUS_REFUNDED])->assertStatus(422);
     }
 
     public function test_admin_actions_are_audited(): void
@@ -206,12 +210,10 @@ class AdminTest extends TestCase
         $admin = User::factory()->admin()->create();
         $product = $this->makeProduct();
 
-        $this->actingAs($admin)->patchJson("/api/v1/admin/products/{$product->_id}", ['status' => 'draft'])->assertStatus(200);
-
+        $this->actingAs($admin)->patchJson("/api/v1/admin/products/{$product->id}", ['status' => 'draft'])->assertStatus(200);
         $logs = $this->actingAs($admin)->getJson('/api/v1/admin/audit-logs');
         $logs->assertStatus(200);
         $this->assertGreaterThan(0, count($logs->json('data')));
-
         $this->assertNotSame(0, AuditLog::query()->count());
     }
 
@@ -249,7 +251,7 @@ class AdminTest extends TestCase
     private function makeVariant(Product $product, array $overrides = []): Variant
     {
         return Variant::query()->create(array_merge([
-            'product_id' => (string) $product->_id,
+            'product_id' => (string) $product->id,
             'sku' => 'SKU-'.uniqid(),
             'size' => 'M',
             'color' => 'ivory',

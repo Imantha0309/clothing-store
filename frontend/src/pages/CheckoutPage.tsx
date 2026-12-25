@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { PageMeta } from '../components/PageMeta';
 import { useAuth } from '../lib/useAuth';
+import { apiUrl } from '../lib/apiBase';
 import { formatLkr } from '../lib/cart';
 import { useCart } from '../lib/useCart';
 
@@ -36,7 +37,7 @@ export function CheckoutPage() {
     try {
       const token = localStorage.getItem('catseren_auth_token');
       const cartToken = localStorage.getItem('catseren_cart_token');
-      const res = await fetch('/api/v1/checkout', {
+      const res = await fetch(apiUrl('/api/v1/checkout'), {
         method: 'POST',
         headers: {
           Accept: 'application/json',

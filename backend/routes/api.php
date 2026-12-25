@@ -1,12 +1,12 @@
 <?php
 
+use App\Http\Controllers\Api\Account\AccountController;
 use App\Http\Controllers\Api\Admin\AdminAuditLogController;
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
 use App\Http\Controllers\Api\Admin\AdminProductController;
 use App\Http\Controllers\Api\Admin\AdminStockController;
 use App\Http\Controllers\Api\Admin\AdminVariantController;
-use App\Http\Controllers\Api\Account\AccountController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;

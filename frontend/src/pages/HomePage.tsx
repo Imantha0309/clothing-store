@@ -4,6 +4,7 @@ import { Hero } from '../components/Hero';
 import { PageMeta } from '../components/PageMeta';
 import { ProductCard } from '../components/ProductCard';
 import { Ticker } from '../components/Ticker';
+import { apiUrl } from '../lib/apiBase';
 
 type Product = {
   slug: string;
@@ -29,7 +30,7 @@ export function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/v1/products?limit=6')
+    fetch(apiUrl('/api/v1/products?limit=6'))
       .then(async (response) => {
         if (!response.ok) throw new Error('Failed to load products.');
         return (await response.json()) as { data: Product[] };

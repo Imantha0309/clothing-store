@@ -24,6 +24,7 @@ class CheckoutService
         $existing = Order::query()->where('user_id', $userId)->where('idempotency_key', $idempotencyKey)->first();
         if ($existing) {
             $payment = Payment::query()->where('order_id', (string) $existing->_id)->orderBy('created_at', 'desc')->first();
+
             return $this->payload($existing, $payment);
         }
 
@@ -171,11 +172,13 @@ class CheckoutService
     {
         if ($simulation === 'success') {
             $this->markPaid($order, $payment);
+
             return;
         }
 
         if ($simulation === 'failure') {
             $this->markFailed($order, $payment, 'failed');
+
             return;
         }
 
@@ -183,6 +186,7 @@ class CheckoutService
             $payment->update(['status' => 'timed_out']);
             $order->update(['payment_status' => 'timed_out']);
             ReleaseOrderStock::dispatch((string) $order->_id)->delay(now()->addMinutes(15));
+
             return;
         }
 
@@ -236,6 +240,7 @@ class CheckoutService
     public function signPayload(string $provider, array $payload): string
     {
         $secret = (string) config('services.simulated_payments.secret', 'test-secret');
+
         return hash_hmac('sha256', $provider.'.'.json_encode($payload), $secret);
     }
 

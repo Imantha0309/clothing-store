@@ -9,15 +9,13 @@ use App\Services\CartService;
 use App\Services\CheckoutService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
     public function __construct(
         private readonly CartService $cartService,
         private readonly CheckoutService $checkoutService,
-    ) {
-    }
+    ) {}
 
     public function checkout(CheckoutRequest $request): JsonResponse
     {

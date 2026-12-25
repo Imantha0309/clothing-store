@@ -11,9 +11,7 @@ class OrderConfirmed extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Order $order)
-    {
-    }
+    public function __construct(public Order $order) {}
 
     public function build(): self
     {

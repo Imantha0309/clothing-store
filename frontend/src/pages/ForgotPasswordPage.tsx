@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PageMeta } from '../components/PageMeta';
+import { apiUrl } from '../lib/apiBase';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -10,7 +11,7 @@ export function ForgotPasswordPage() {
     e.preventDefault();
     setError(null);
     try {
-      const res = await fetch('/api/v1/auth/forgot-password', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      const res = await fetch(apiUrl('/api/v1/auth/forgot-password'), { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
       if (!res.ok) throw new Error('Could not submit request.');
       setDone(true);
     } catch (err) {

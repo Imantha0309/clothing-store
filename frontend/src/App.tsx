@@ -14,6 +14,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { StyleguidePage } from './pages/StyleguidePage';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminAuditLogsPage } from './pages/admin/AdminAuditLogsPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
 import { AdminStockPage } from './pages/admin/AdminStockPage';
@@ -37,14 +38,8 @@ export default function App() {
         <Routes>
           <Route element={<StoreLayout />}>
             <Route path="/" element={<HomePage />} />
-            <Route
-              path="/women"
-              element={<CatalogPage title="Women" description="Light layers, warm tones, effortless silhouettes." gender="women" />}
-            />
-            <Route
-              path="/men"
-              element={<CatalogPage title="Men" description="Relaxed structure in desert-ready fabrics." gender="men" />}
-            />
+            <Route path="/women" element={<CatalogPage title="Women" description="Light layers, warm tones, effortless silhouettes." gender="women" />} />
+            <Route path="/men" element={<CatalogPage title="Men" description="Relaxed structure in desert-ready fabrics." gender="men" />} />
             <Route path="/drop/:slug" element={<DropPage />} />
             <Route path="/product/:slug" element={<ProductPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -56,6 +51,7 @@ export default function App() {
           </Route>
           <Route path="/styleguide" element={<StyleguidePage />} />
           <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboardPage />} />
             <Route path="products" element={<AdminProductsPage />} />
             <Route path="variants" element={<AdminVariantsPage />} />
             <Route path="stock" element={<AdminStockPage />} />

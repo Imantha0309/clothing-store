@@ -1,11 +1,12 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
+import { apiUrl } from './apiBase';
 import { AuthContext, type AuthUser, type AuthValue } from './auth-context';
 
 const TOKEN_KEY = 'catseren_auth_token';
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const token = (typeof localStorage !== 'undefined' && localStorage?.getItem ? localStorage.getItem(TOKEN_KEY) : null);
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...init,
     headers: {
       Accept: 'application/json',

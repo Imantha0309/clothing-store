@@ -1,4 +1,4 @@
-const raw = (import.meta.env.VITE_API_URL as string | undefined)?.trim() ?? '';
+const raw = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_URL ?? '').trim();
 
 export const API_BASE_URL = raw.replace(/\/+$/, '');
 
