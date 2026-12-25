@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Api\Account\AccountController;
 use App\Http\Controllers\Api\Admin\AdminAuditLogController;
@@ -52,6 +52,7 @@ Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'admin'])->group(functio
     Route::patch('/products/{product}', [AdminProductController::class, 'update']);
     Route::delete('/products/{product}', [AdminProductController::class, 'destroy']);
     Route::post('/products/{product}/images', [AdminProductController::class, 'uploadImage']);
+    Route::delete('/products/{product}/images', [AdminProductController::class, 'destroyImage']);
 
     Route::get('/variants', [AdminVariantController::class, 'index']);
     Route::post('/variants', [AdminVariantController::class, 'store']);
@@ -68,3 +69,4 @@ Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'admin'])->group(functio
 
     Route::get('/audit-logs', [AdminAuditLogController::class, 'index']);
 });
+
