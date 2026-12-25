@@ -142,7 +142,7 @@ export function AdminProductsPage() {
                     {selectedProduct.images.map((src, index) => (
                       <div key={`${src}-${index}`} className="group relative overflow-hidden rounded-lg border border-obsidian/10 bg-white">
                         <a href={assetUrl(src)} target="_blank" rel="noreferrer" className="block"><img src={assetUrl(src)} alt={`${selectedProduct.name} ${index + 1}`} className="h-28 w-full object-cover" loading="lazy" /></a>
-                        <button type="button" aria-label={`Remove image ${index + 1}`} onClick={() => void handleDeleteImage(src)} className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-obsidian/80 text-ivory hover:bg-ember"><span aria-hidden="true">Ã—</span></button>
+                        <button type="button" aria-label={`Remove image ${index + 1}`} onClick={() => void handleDeleteImage(src)} className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-obsidian/80 text-ivory hover:bg-ember"><span aria-hidden="true">×</span></button>
                       </div>
                     ))}
                   </div>
@@ -161,7 +161,7 @@ export function AdminProductsPage() {
                   <div>
                     <p className="font-ui text-sm font-semibold text-obsidian">{product.name}</p>
                     <p className="text-xs text-obsidian/70">{product.slug}</p>
-                    <p className="mt-1 text-xs text-obsidian/70">{product.gender} Â· {product.category} Â· {product.drop || 'no drop'}</p>
+                    <p className="mt-1 text-xs text-obsidian/70">{product.gender} · {product.category} · {product.drop || 'no drop'}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="label-caps text-deep-gold">{product.status}</span>

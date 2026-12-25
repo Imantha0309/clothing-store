@@ -155,7 +155,7 @@ export function ProductPage() {
 
         <section aria-label="Product details" className="space-y-6">
           <div className="space-y-2">
-            <p className="label-caps text-deep-gold">{product.gender} Â· {product.category}</p>
+            <p className="label-caps text-deep-gold">{product.gender} · {product.category}</p>
             <h1 className="font-display text-4xl font-semibold text-obsidian">{product.name}</h1>
             <p className="font-ui text-lg text-deep-gold">{price != null ? formatLkr(price) : 'Price unavailable'}</p>
             {product.description ? <p className="font-ui text-sm leading-relaxed text-obsidian/80">{product.description}</p> : null}
@@ -224,8 +224,8 @@ export function ProductPage() {
             <div className="rounded-xl border border-obsidian/10 p-4">
               <h2 className="font-ui text-sm font-semibold text-obsidian">Fabric & care</h2>
               <dl className="mt-3 space-y-2 font-ui text-sm text-obsidian/75">
-                <div><dt className="inline font-semibold text-obsidian">Fabric: </dt><dd className="inline">{product.fabric ?? 'â€”'}</dd></div>
-                <div><dt className="inline font-semibold text-obsidian">Care: </dt><dd className="inline">{product.care ?? 'â€”'}</dd></div>
+                <div><dt className="inline font-semibold text-obsidian">Fabric: </dt><dd className="inline">{product.fabric ?? '—'}</dd></div>
+                <div><dt className="inline font-semibold text-obsidian">Care: </dt><dd className="inline">{product.care ?? '—'}</dd></div>
               </dl>
             </div>
           </div>

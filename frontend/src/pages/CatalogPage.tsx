@@ -2,6 +2,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { CollectionHero } from '../components/CollectionHero';
 import { PageMeta } from '../components/PageMeta';
+import { apiUrl } from '../lib/apiBase';
 import { ProductCard, type ProductCardProduct } from '../components/ProductCard';
 
 type Props = {
@@ -55,11 +56,11 @@ export function CatalogPage({ title, description, gender, drop }: Props) {
       const value = filters[key];
       if (value) params.set(key, value);
     });
-    params.set('per_page', '24');
+    params.set('limit', '24');
 
     setLoading(true);
     setError(null);
-    fetch(`/api/v1/products?${params.toString()}`)
+    fetch(apiUrl(`/api/v1/products?${params.toString()}`))
       .then(async (res) => {
         if (!res.ok) throw new Error('Failed to load products.');
         return (await res.json()) as { data: ProductCardProduct[] };
@@ -92,26 +93,19 @@ export function CatalogPage({ title, description, gender, drop }: Props) {
           posterSrc={gender === 'women' ? '/media/wemenhero.jpg' : '/media/men-hero.jpg'}
           targetId="filters"
         />
-      ) : (
-        <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6">
-          <p className="label-caps text-deep-gold">Drop</p>
-          <h1 className="mt-2 font-display text-4xl font-semibold text-obsidian sm:text-5xl">{title}</h1>
-          <p className="mt-2 max-w-2xl font-ui text-sm leading-relaxed text-obsidian/75">{description}</p>
-        </div>
-      )}
+      ) : null}
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
-        <section id="filters" aria-label="Filters" tabIndex={-1} className="scroll-mt-4 rounded-2xl border border-obsidian/10 bg-dune/10 p-4 outline-none">
-        </section>
-
-        <div className="space-y-8">
-          <div className="space-y-2">
-            <p className="label-caps text-deep-gold">{drop ? 'Drop' : 'Collection'}</p>
-            <h1 id="catalog-heading" className="font-display text-4xl font-semibold text-obsidian sm:text-5xl">{title}</h1>
+      <main className="mx-auto w-full max-w-6xl px-4 pb-10 pt-10 sm:px-6">
+        {!gender ? (
+          <div className="mb-8 space-y-2">
+            <p className="label-caps text-deep-gold">Drop</p>
+            <h1 className="font-display text-4xl font-semibold text-obsidian sm:text-5xl">{title}</h1>
             <p className="max-w-2xl font-ui text-sm leading-relaxed text-obsidian/75">{description}</p>
           </div>
+        ) : null}
 
-          <section aria-label="Filters" className="rounded-2xl border border-obsidian/10 bg-dune/10 p-4">
+        <div className="space-y-8">
+          <section id="filters" aria-label="Filters" tabIndex={-1} className="scroll-mt-4 rounded-2xl border border-obsidian/10 bg-dune/10 p-4 outline-none">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
               <label className="block font-ui text-xs text-obsidian/80">
                 <span className="label-caps mb-1 block">Category</span>
@@ -169,4 +163,3 @@ export function CatalogPage({ title, description, gender, drop }: Props) {
     </>
   );
 }
-

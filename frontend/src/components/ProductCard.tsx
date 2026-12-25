@@ -12,7 +12,7 @@ function formatDropLabel(drop: string): string {
   const [first, ...rest] = parts;
   const head = /^\d+$/.test(first) ? `Drop ${first}` : capitalize(first);
   const tail = rest.map(capitalize).join(' ');
-  return tail ? `${head} Â· ${tail}` : head;
+  return tail ? `${head} · ${tail}` : head;
 }
 
 export type ProductCardProduct = {
@@ -75,7 +75,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           {product.name}
         </h3>
         <p className="label-caps text-obsidian/70">
-          {product.gender} Â· {product.category}
+          {product.gender} · {product.category}
         </p>
         <p className="label-caps text-deep-gold">{formatDropLabel(product.drop)}</p>
         {typeof product.min_price_minor === 'number' ? (
