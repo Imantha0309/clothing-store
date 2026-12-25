@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
+import { apiUrl, assetUrl } from '../lib/apiBase';
 import { useParams } from 'react-router-dom';
 import { PageMeta } from '../components/PageMeta';
 import { useCart } from '../lib/useCart';
@@ -42,7 +43,7 @@ export function ProductPage() {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(`/api/v1/products/${encodeURIComponent(slug)}`)
+    fetch(apiUrl(`/api/v1/products/${encodeURIComponent(slug)}`))
       .then(async (res) => {
         if (!res.ok) throw new Error('Product not found.');
         return (await res.json()) as { data: Product };
@@ -102,7 +103,7 @@ export function ProductPage() {
   if (loading) return <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6"><p className="font-ui text-sm text-obsidian/70">Loading product...</p></main>;
   if (error || !product) return <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6"><p role="alert" className="text-ember">{error ?? 'Product not found.'}</p></main>;
 
-  const images = product.images?.length ? product.images : [];
+  const images = (product.images?.length ? product.images : []).map((img) => assetUrl(img));
   const price = selectedVariant?.price_minor ?? product.min_price_minor ?? null;
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -154,7 +155,7 @@ export function ProductPage() {
 
         <section aria-label="Product details" className="space-y-6">
           <div className="space-y-2">
-            <p className="label-caps text-deep-gold">{product.gender} · {product.category}</p>
+            <p className="label-caps text-deep-gold">{product.gender} Â· {product.category}</p>
             <h1 className="font-display text-4xl font-semibold text-obsidian">{product.name}</h1>
             <p className="font-ui text-lg text-deep-gold">{price != null ? formatLkr(price) : 'Price unavailable'}</p>
             {product.description ? <p className="font-ui text-sm leading-relaxed text-obsidian/80">{product.description}</p> : null}
@@ -223,8 +224,8 @@ export function ProductPage() {
             <div className="rounded-xl border border-obsidian/10 p-4">
               <h2 className="font-ui text-sm font-semibold text-obsidian">Fabric & care</h2>
               <dl className="mt-3 space-y-2 font-ui text-sm text-obsidian/75">
-                <div><dt className="inline font-semibold text-obsidian">Fabric: </dt><dd className="inline">{product.fabric ?? '—'}</dd></div>
-                <div><dt className="inline font-semibold text-obsidian">Care: </dt><dd className="inline">{product.care ?? '—'}</dd></div>
+                <div><dt className="inline font-semibold text-obsidian">Fabric: </dt><dd className="inline">{product.fabric ?? 'â€”'}</dd></div>
+                <div><dt className="inline font-semibold text-obsidian">Care: </dt><dd className="inline">{product.care ?? 'â€”'}</dd></div>
               </dl>
             </div>
           </div>
@@ -233,3 +234,4 @@ export function ProductPage() {
     </main>
   );
 }
+

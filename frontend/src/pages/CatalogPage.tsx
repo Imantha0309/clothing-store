@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CollectionHero } from '../components/CollectionHero';
 import { PageMeta } from '../components/PageMeta';
@@ -169,3 +169,4 @@ export function CatalogPage({ title, description, gender, drop }: Props) {
     </>
   );
 }
+

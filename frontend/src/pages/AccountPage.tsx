@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
+import { apiUrl } from '../lib/apiBase';
 import { Link, Navigate } from 'react-router-dom';
 import { PageMeta } from '../components/PageMeta';
 import { useAuth } from '../lib/useAuth';
@@ -9,7 +10,7 @@ type Address = { id?: string; name: string; line1: string; city: string; country
 
 async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = localStorage.getItem('catseren_auth_token');
-  const res = await fetch(path, { ...init, headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.headers ?? {}) } });
+  const res = await fetch(apiUrl(path), { ...init, headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.headers ?? {}) } });
   const data = (await res.json()) as T;
   if (!res.ok) throw new Error((data as { message?: string }).message ?? 'Request failed');
   return data;
@@ -94,3 +95,4 @@ export function AccountPage() {
     </main>
   );
 }
+

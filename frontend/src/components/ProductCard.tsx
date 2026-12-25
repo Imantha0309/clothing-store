@@ -1,4 +1,5 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
+import { assetUrl } from '../lib/apiBase';
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
 
@@ -11,7 +12,7 @@ function formatDropLabel(drop: string): string {
   const [first, ...rest] = parts;
   const head = /^\d+$/.test(first) ? `Drop ${first}` : capitalize(first);
   const tail = rest.map(capitalize).join(' ');
-  return tail ? `${head} · ${tail}` : head;
+  return tail ? `${head} Â· ${tail}` : head;
 }
 
 export type ProductCardProduct = {
@@ -40,7 +41,7 @@ function formatPriceMinor(minor: number): string {
 
 export function ProductCard({ product, className }: ProductCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const image = product.images?.[0];
+  const image = assetUrl(product.images?.[0]);
   const showImage = Boolean(image) && !imageFailed;
 
   return (
@@ -74,7 +75,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           {product.name}
         </h3>
         <p className="label-caps text-obsidian/70">
-          {product.gender} · {product.category}
+          {product.gender} Â· {product.category}
         </p>
         <p className="label-caps text-deep-gold">{formatDropLabel(product.drop)}</p>
         {typeof product.min_price_minor === 'number' ? (
@@ -87,3 +88,4 @@ export function ProductCard({ product, className }: ProductCardProps) {
     </article>
   );
 }
+
