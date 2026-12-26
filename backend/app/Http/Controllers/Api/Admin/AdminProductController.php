@@ -12,7 +12,10 @@ use App\Services\CloudinaryImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class AdminProductController extends Controller
 {
@@ -89,12 +92,33 @@ class AdminProductController extends Controller
         /** @var UploadedFile $file */
         $file = $validated['image'];
 
-        if ($this->cloudinary->isEnabled()) {
-            $upload = $this->cloudinary->upload($file);
-            $url = $upload['url'];
-        } else {
-            $path = $file->store('products', 'public');
-            $url = '/storage/'.ltrim($path, '/');
+        try {
+            if ($this->cloudinary->isEnabled()) {
+                $upload = $this->cloudinary->upload($file);
+                $url = $upload['url'];
+            } else {
+                $path = $file->store('products', 'public');
+                $url = '/storage/'.ltrim($path, '/');
+            }
+        } catch (RuntimeException $exception) {
+            $message = $exception->getMessage();
+            Log::warning('Product image upload failed.', [
+                'product_id' => (string) $product->id,
+                'reason' => $message,
+            ]);
+
+            if ($message === 'Invalid CLOUDINARY_URL.' || $message === 'Cloudinary is not configured.') {
+                return response()->json(['message' => 'Image upload failed: image storage is not configured correctly.'], 503);
+            }
+
+            return response()->json(['message' => 'Image upload failed: image storage service could not store the image.'], 502);
+        } catch (Throwable $exception) {
+            Log::warning('Product image upload failed.', [
+                'product_id' => (string) $product->id,
+                'exception' => $exception::class,
+            ]);
+
+            return response()->json(['message' => 'Image upload failed: image storage service is unavailable.'], 502);
         }
 
         $images = $product->images ?? [];
@@ -126,7 +150,14 @@ class AdminProductController extends Controller
         if ($storagePath !== null) {
             Storage::disk('public')->delete($storagePath);
         } else {
-            $this->cloudinary->deleteByUrl($image);
+            try {
+                $this->cloudinary->deleteByUrl($image);
+            } catch (Throwable $exception) {
+                Log::warning('Cloudinary image delete failed.', [
+                    'product_id' => (string) $product->id,
+                    'exception' => $exception::class,
+                ]);
+            }
         }
 
         AuditLog::record('product.image_deleted', 'product', (string) $product->id, ['image' => $image]);

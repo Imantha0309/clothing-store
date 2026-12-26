@@ -202,6 +202,47 @@ class AdminTest extends TestCase
         });
     }
 
+    public function test_upload_returns_clear_error_when_cloudinary_upload_fails(): void
+    {
+        config(['services.cloudinary.url' => 'cloudinary://test-key:test-secret@demo-cloud']);
+
+        Http::fake([
+            'https://api.cloudinary.com/v1_1/demo-cloud/image/upload' => Http::response(['error' => ['message' => 'nope']], 500),
+        ]);
+
+        $admin = User::factory()->admin()->create();
+        $product = $this->makeProduct();
+
+        $response = $this->actingAs($admin)->postJson("/api/v1/admin/products/{$product->id}/images", [
+            'image' => UploadedFile::fake()->createWithContent(
+                'hero.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+            ),
+        ]);
+
+        $response->assertStatus(502)->assertJsonPath('message', 'Image upload failed: image storage service could not store the image.');
+        $this->assertStringNotContainsString('test-secret', (string) $response->getContent());
+        $this->assertSame([], $product->fresh()->images ?? []);
+    }
+
+    public function test_upload_returns_clear_error_when_cloudinary_url_is_invalid(): void
+    {
+        config(['services.cloudinary.url' => 'cloudinary://demo-cloud']);
+
+        $admin = User::factory()->admin()->create();
+        $product = $this->makeProduct();
+
+        $response = $this->actingAs($admin)->postJson("/api/v1/admin/products/{$product->id}/images", [
+            'image' => UploadedFile::fake()->createWithContent(
+                'hero.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+            ),
+        ]);
+
+        $response->assertStatus(503)->assertJsonPath('message', 'Image upload failed: image storage is not configured correctly.');
+        $this->assertSame([], $product->fresh()->images ?? []);
+    }
+
     public function test_admin_can_delete_cloudinary_product_image(): void
     {
         config(['services.cloudinary.url' => 'cloudinary://test-key:test-secret@demo-cloud']);
@@ -228,6 +269,26 @@ class AdminTest extends TestCase
                 && isset($request['timestamp'])
                 && isset($request['signature']);
         });
+    }
+
+    public function test_cloudinary_delete_failure_does_not_block_image_removal(): void
+    {
+        config(['services.cloudinary.url' => 'cloudinary://test-key:test-secret@demo-cloud']);
+
+        Http::fake([
+            'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy' => Http::response(['error' => ['message' => 'nope']], 500),
+        ]);
+
+        $admin = User::factory()->admin()->create();
+        $image = 'https://res.cloudinary.com/demo-cloud/image/upload/v1710000000/clothing-store/products/hero.png';
+        $product = $this->makeProduct(['images' => [$image]]);
+
+        $response = $this->actingAs($admin)->deleteJson("/api/v1/admin/products/{$product->id}/images", [
+            'image' => $image,
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertSame([], $response->json('data.images'));
     }
 
     public function test_admin_can_upload_product_image(): void
